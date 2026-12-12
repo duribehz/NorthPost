@@ -1,6 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 
+import { branchesRouter } from "./modules/branches/routers/branches.js";
 import { itemsRouter } from "./modules/items/routers/items.js";
 import { errorHandler } from "./infrastructure/http/error-handler.js";
 import { configureOpenApi } from "./infrastructure/http/openapi.js";
@@ -21,6 +22,7 @@ app.use("*", async (context, next) => {
   await next();
 });
 app.onError(errorHandler);
+app.route("/v1/branches", branchesRouter);
 app.route("/v1/items", itemsRouter);
 
 configureOpenApi(app);
