@@ -33,13 +33,13 @@ type NavigationItem = {
   label: string;
   icon: ComponentType;
   /** Sin ruta = la pantalla todavía no existe. */
-  path?: "/" | "/branches";
+  path?: "/" | "/menu" | "/branches";
 };
 
 const navigationItems: NavigationItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
   { label: "Pedidos", icon: ClipboardList },
-  { label: "Menú", icon: Utensils },
+  { label: "Menú", icon: Utensils, path: "/menu" },
   { label: "Sucursales", icon: Store, path: "/branches" },
   { label: "Usuarios", icon: Users },
 ];
