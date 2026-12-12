@@ -55,6 +55,8 @@ export * from "./orderDetailStatus";
 export * from "./orderLine";
 export * from "./orderLineItem";
 export * from "./orderLineRequest";
+export * from "./orderListEntry";
+export * from "./orderListEntryItemsItem";
 export * from "./orderPageMeta";
 export * from "./orderPageMetaStatusCounts";
 export * from "./orderPayment";

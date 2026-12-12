@@ -7,6 +7,9 @@
  */
 
 export type GetDashboardProductionParams = {
-  day: string;
+  /** First delivery day of the period. */
+  from: string;
+  /** Last delivery day of the period, included. */
+  to: string;
   branchId?: string;
 };

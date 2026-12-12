@@ -86,11 +86,12 @@ const orderJson = {
 };
 
 const { items: _items, payments: _payments, ...summaryJson } = orderJson;
+const { items: _orderItems, payments: _orderPayments, ...summary } = order;
 
 // Only the Drizzle repo is replaced: these tests cover validation and how errors map to HTTP.
 const orderRepo = {
   findPage: mock(async (_filters: OrderFilters, _page: OrderPageRequest) => ({
-    orders: [order],
+    orders: [{ ...summary, items: [{ itemId: ids.item, name: "Pastel", quantity: 2000 }] }],
     total: 1,
     statusCounts: { captured: 1, in_preparation: 0, delivered: 0 },
   })),
@@ -173,7 +174,7 @@ describe("order routes", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      data: [summaryJson],
+      data: [{ ...summaryJson, items: [{ itemId: ids.item, name: "Pastel", quantity: 2000 }] }],
       meta: {
         page: 1,
         pageSize: 10,

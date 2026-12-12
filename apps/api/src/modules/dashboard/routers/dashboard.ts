@@ -59,7 +59,7 @@ dashboardRouter.openapi(
     path: "/production",
     operationId: "getDashboardProduction",
     tags: ["Dashboard"],
-    summary: "What to cook for a day's deliveries",
+    summary: "What to cook for a period's deliveries",
     request: { query: ProductionQuery },
     responses: {
       200: {
@@ -68,12 +68,16 @@ dashboardRouter.openapi(
           "application/json": { schema: z.object({ data: z.array(ProductionLineResponse) }) },
         },
       },
-      400: { description: "Invalid day or branch", content: ErrorBody },
+      400: { description: "Invalid period or branch", content: ErrorBody },
     },
   }),
   async (ctx) => {
-    const lines = await getProductionUseCase(ctx.req.valid("query"), dashboardDeps(ctx.get("db")));
-    return ctx.json({ data: lines.map(toProductionLineResponse) }, 200);
+    const result = await getProductionUseCase(ctx.req.valid("query"), dashboardDeps(ctx.get("db")));
+    if (result.isErr()) {
+      const { body, status } = errorResponse(result.unwrapErr());
+      return ctx.json(body, status);
+    }
+    return ctx.json({ data: result.unwrap().map(toProductionLineResponse) }, 200);
   },
 );
 

@@ -34,9 +34,7 @@ const line: ProductionLine = {
 
 const dashboardRepo = {
   summary: mock(async (_filters: DashboardFilters, _timeZone: string) => summary),
-  production: mock(async (_filters: { day: string; branchId?: string }, _timeZone: string) => [
-    line,
-  ]),
+  production: mock(async (_filters: DashboardFilters, _timeZone: string) => [line]),
 } satisfies DashboardRepo;
 
 mock.module("../repositories/dashboard-repo.js", () => ({
@@ -86,16 +84,20 @@ describe("GET /v1/dashboard/summary", () => {
   });
 });
 
-test("GET /v1/dashboard/production lists what to cook for the day", async () => {
-  const response = await get(`/v1/dashboard/production?day=2026-12-24&branchId=${branchId}`);
+test("GET /v1/dashboard/production lists what to cook in the period", async () => {
+  const response = await get(
+    `/v1/dashboard/production?from=2026-12-23&to=2026-12-24&branchId=${branchId}`,
+  );
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
     data: [{ ...line, firstDelivery: "2026-12-24T16:00:00.000Z" }],
   });
   expect(dashboardRepo.production).toHaveBeenLastCalledWith(
-    { day: "2026-12-24", branchId },
+    { from: "2026-12-23", to: "2026-12-24", branchId },
     "America/Mexico_City",
   );
   expect((await get("/v1/dashboard/production")).status).toBe(400);
+  const backwards = await get("/v1/dashboard/production?from=2026-12-24&to=2026-12-01");
+  expect((await backwards.json()).error.code).toBe("INVALID_PERIOD");
 });

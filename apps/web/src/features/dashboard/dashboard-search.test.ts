@@ -6,7 +6,7 @@ import {
   percentOf,
   periodLength,
   resolvePeriod,
-  toCsv,
+  resolveProductionPeriod,
 } from "./dashboard-search";
 
 const today = new Date(2026, 11, 12);
@@ -57,11 +57,14 @@ test("formats percentages like the design", () => {
   expect(percentOf(3, 0)).toBe("0%");
 });
 
-test("writes CSV that Excel reads with accents and commas", () => {
-  expect(
-    toCsv([
-      ["Platillo", "Kilos"],
-      ['Bacalao, "especial"', 2.5],
-    ]),
-  ).toBe('﻿Platillo,Kilos\r\n"Bacalao, ""especial""",2.5\r\n');
+test("production defaults to today and takes its own range from the URL", () => {
+  expect(resolveProductionPeriod({}, today)).toEqual({ from: "2026-12-12", to: "2026-12-12" });
+  expect(resolveProductionPeriod({ pfrom: "2026-12-23", pto: "2026-12-24" }, today)).toEqual({
+    from: "2026-12-23",
+    to: "2026-12-24",
+  });
+  expect(resolveProductionPeriod({ pfrom: "2026-12-24" }, today)).toEqual({
+    from: "2026-12-24",
+    to: "2026-12-24",
+  });
 });

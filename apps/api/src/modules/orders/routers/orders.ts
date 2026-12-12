@@ -20,8 +20,10 @@ import { ListOrdersQuery, listOrdersUseCase } from "../usecases/list-orders.js";
 import {
   OrderDetailResponse,
   OrderPageMeta,
+  OrderListEntryResponse,
   OrderSummaryResponse,
   toOrderDetailResponse,
+  toOrderListEntryResponse,
   toOrderSummaryResponse,
 } from "../usecases/order-response.js";
 import {
@@ -69,7 +71,7 @@ ordersRouter.openapi(
         description: "Orders",
         content: {
           "application/json": {
-            schema: z.object({ data: z.array(OrderSummaryResponse), meta: OrderPageMeta }),
+            schema: z.object({ data: z.array(OrderListEntryResponse), meta: OrderPageMeta }),
           },
         },
       },
@@ -84,7 +86,7 @@ ordersRouter.openapi(
     );
     return ctx.json(
       {
-        data: orders.map(toOrderSummaryResponse),
+        data: orders.map(toOrderListEntryResponse),
         meta: { page: query.page, pageSize: query.pageSize, total, statusCounts },
       },
       200,

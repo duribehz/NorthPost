@@ -1,16 +1,17 @@
 import { z } from "@hono/zod-openapi";
+import { Err, Ok, type Result } from "oxide.ts";
 
 import { storedQuantitySchema } from "@/infrastructure/http/contracts.js";
-import type { ProductionLine } from "../entities/dashboard.js";
+import {
+  checkPeriod,
+  type InvalidPeriodError,
+  type ProductionLine,
+} from "../entities/dashboard.js";
 import type { DashboardRepo } from "../interfaces/dashboard-repo.js";
+import { SummaryQuery } from "./get-summary.js";
 
-export const ProductionQuery = z.object({
-  day: z.iso.date().openapi({ param: { name: "day", in: "query" }, example: "2026-12-24" }),
-  branchId: z
-    .uuid()
-    .optional()
-    .openapi({ param: { name: "branchId", in: "query" } }),
-});
+/** The same period and branch as the summary. */
+export const ProductionQuery = SummaryQuery;
 
 export type ProductionQuery = z.infer<typeof ProductionQuery>;
 
@@ -28,10 +29,12 @@ export function toProductionLineResponse(line: ProductionLine) {
   return { ...line, firstDelivery: line.firstDelivery.toISOString() };
 }
 
-/** What the kitchen cooks for a day's deliveries, item by item, earliest first. */
-export function getProductionUseCase(
+/** What the kitchen cooks for a period's deliveries, item by item, earliest first. */
+export async function getProductionUseCase(
   query: ProductionQuery,
   deps: { dashboardRepo: DashboardRepo; timeZone: string },
-): Promise<ProductionLine[]> {
-  return deps.dashboardRepo.production(query, deps.timeZone);
+): Promise<Result<ProductionLine[], InvalidPeriodError>> {
+  const period = checkPeriod(query.from, query.to);
+  if (period.isErr()) return Err(period.unwrapErr());
+  return Ok(await deps.dashboardRepo.production(query, deps.timeZone));
 }

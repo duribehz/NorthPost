@@ -40,6 +40,12 @@ export type OrderSummary = {
   createdAt: Date;
 };
 
+/** One dish of an order, as the list shows it. */
+export type OrderItemBrief = { itemId: string; name: string; quantity: number };
+
+/** An order in the list: its summary plus what it has. */
+export type OrderListEntry = OrderSummary & { items: OrderItemBrief[] };
+
 export type OrderLine = {
   id: string;
   item: { id: string; name: string };

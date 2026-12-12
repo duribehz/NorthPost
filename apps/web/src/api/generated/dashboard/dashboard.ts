@@ -142,7 +142,7 @@ export const getGetDashboardProductionUrl = (params: GetDashboardProductionParam
 };
 
 /**
- * @summary What to cook for a day's deliveries
+ * @summary What to cook for a period's deliveries
  */
 export const getDashboardProduction = async (
   params: GetDashboardProductionParams,
@@ -162,7 +162,7 @@ export type GetDashboardProductionQueryResult = NonNullable<
 >;
 
 /**
- * @summary What to cook for a day's deliveries
+ * @summary What to cook for a period's deliveries
  */
 export const useGetDashboardProduction = <TError = ApiError>(
   params: GetDashboardProductionParams,

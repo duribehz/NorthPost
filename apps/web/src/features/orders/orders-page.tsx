@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Download,
   Ellipsis,
   Pencil,
   Plus,
+  Printer,
   ReceiptText,
   RefreshCw,
   Search,
@@ -17,7 +20,7 @@ import {
 
 import { useGetAuthMe } from "@/api/generated/authentication/authentication";
 import { useGetBranches } from "@/api/generated/branches/branches";
-import type { OrderSummary } from "@/api/generated/models";
+import type { OrderListEntry } from "@/api/generated/models";
 import { useGetOrders } from "@/api/generated/orders/orders";
 import { ApiError } from "@/api/http-client";
 import {
@@ -52,6 +55,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -60,6 +64,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatQuantity } from "./order-math";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { DeleteOrderDialog } from "./delete-order-dialog";
@@ -70,6 +75,7 @@ import {
   PAYMENT_STATUSES,
   PAYMENT_STATUS_LABELS,
 } from "./labels";
+import { exportOrdersCsv, fetchAllOrders, itemLabel, printOrders } from "./orders-export";
 import { deliveryRange, type OrdersSearch } from "./orders-search";
 import { OrderStatusBadge, PaymentStatusBadge } from "./status-badge";
 
@@ -91,13 +97,16 @@ export function OrdersPage() {
   const isAdmin = meQuery.data?.status === 200 && meQuery.data.data.data.role !== "seller";
   const branchesQuery = useGetBranches<ApiError>();
   const branches = branchesQuery.data?.status === 200 ? branchesQuery.data.data.data : [];
+  const filters = {
+    search: search.q,
+    status: search.status,
+    branchId: search.branch,
+    paymentStatus: search.payment,
+    ...deliveryRange(search.from, search.to),
+  };
   const ordersQuery = useGetOrders<ApiError>(
     {
-      search: search.q,
-      status: search.status,
-      branchId: search.branch,
-      paymentStatus: search.payment,
-      ...deliveryRange(search.from, search.to),
+      ...filters,
       page,
       pageSize: PAGE_SIZE,
     },
@@ -109,7 +118,7 @@ export function OrdersPage() {
   const total = result?.meta.total ?? 0;
   const statusCounts = result?.meta.statusCounts;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const [orderToDelete, setOrderToDelete] = useState<OrderSummary>();
+  const [orderToDelete, setOrderToDelete] = useState<OrderListEntry>();
 
   /** Cambia filtros y regresa a la primera página. */
   function setFilters(changes: Partial<OrdersSearch>) {
@@ -128,6 +137,43 @@ export function OrdersPage() {
     ? ORDER_STATUSES.reduce((sum, status) => sum + statusCounts[status], 0)
     : undefined;
   const isFirstLoad = ordersQuery.isLoading && !result;
+  const [busy, setBusy] = useState<"print" | "export">();
+
+  /** Imprime o exporta todos los pedidos que cumplen los filtros, no solo esta página. */
+  async function runAll(action: "print" | "export") {
+    setBusy(action);
+    try {
+      const all = await fetchAllOrders(filters);
+      if (action === "export") {
+        exportOrdersCsv(
+          all,
+          `pedidos-${search.from ?? "todos"}${search.to && search.to !== search.from ? `-a-${search.to}` : ""}.csv`,
+        );
+      } else {
+        const branchName = branches.find((branch) => branch.id === search.branch)?.name;
+        printOrders(
+          all,
+          [
+            search.from &&
+              `Entrega: ${search.from}${search.to && search.to !== search.from ? ` a ${search.to}` : ""}`,
+            `Sucursal: ${branchName ?? "Todas"}`,
+            search.status && ORDER_STATUS_PLURALS[search.status],
+            search.payment && `Pago: ${PAYMENT_STATUS_LABELS[search.payment]}`,
+            search.q && `Búsqueda: "${search.q}"`,
+            `${all.length} ${all.length === 1 ? "pedido" : "pedidos"}`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        );
+      }
+    } catch {
+      toast.error("No pudimos cargar los pedidos", {
+        description: "Revisa tu conexión e inténtalo de nuevo.",
+      });
+    } finally {
+      setBusy(undefined);
+    }
+  }
 
   return (
     <div className="flex w-full flex-col gap-6 p-4 sm:p-8">
@@ -147,10 +193,38 @@ export function OrdersPage() {
             Consulta, filtra y da seguimiento a los pedidos de cenas navideñas.
           </p>
         </div>
-        <Link to="/orders/new" className={cn(buttonVariants({ size: "lg" }), "h-9 px-4")}>
-          <Plus data-icon="inline-start" />
-          Nuevo pedido
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            className="h-9 bg-background px-4"
+            disabled={busy !== undefined || total === 0}
+            onClick={() => void runAll("print")}
+          >
+            {busy === "print" ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <Printer data-icon="inline-start" />
+            )}
+            Imprimir
+          </Button>
+          <Button
+            variant="outline"
+            className="h-9 bg-background px-4"
+            disabled={busy !== undefined || total === 0}
+            onClick={() => void runAll("export")}
+          >
+            {busy === "export" ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <Download data-icon="inline-start" />
+            )}
+            Exportar
+          </Button>
+          <Link to="/orders/new" className={cn(buttonVariants({ size: "lg" }), "h-9 px-4")}>
+            <Plus data-icon="inline-start" />
+            Nuevo pedido
+          </Link>
+        </div>
       </header>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
@@ -278,10 +352,13 @@ export function OrdersPage() {
           <Table>
             <TableHeader className="bg-muted">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="h-10 px-3 font-medium text-muted-foreground">
+                <TableHead className="h-10 px-3 font-medium text-muted-foreground md:w-44">
                   Cliente
                 </TableHead>
-                <TableHead className="hidden h-10 w-40 px-3 font-medium text-muted-foreground lg:table-cell">
+                <TableHead className="hidden h-10 px-3 font-medium text-muted-foreground md:table-cell">
+                  Artículos
+                </TableHead>
+                <TableHead className="hidden h-10 w-32 px-3 font-medium text-muted-foreground 2xl:table-cell">
                   Sucursal
                 </TableHead>
                 <TableHead className="hidden h-10 w-32 px-3 font-medium text-muted-foreground sm:table-cell">
@@ -310,7 +387,10 @@ export function OrdersPage() {
                     <TableCell className="h-[52px] px-3">
                       <Skeleton className="h-4 w-40" />
                     </TableCell>
-                    <TableCell className="hidden px-3 lg:table-cell">
+                    <TableCell className="hidden px-3 md:table-cell">
+                      <Skeleton className="h-4 w-44" />
+                    </TableCell>
+                    <TableCell className="hidden px-3 2xl:table-cell">
                       <Skeleton className="h-4 w-24" />
                     </TableCell>
                     <TableCell className="hidden px-3 sm:table-cell">
@@ -330,7 +410,7 @@ export function OrdersPage() {
                 ))
               ) : orders.length === 0 ? (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={7} className="p-0">
+                  <TableCell colSpan={8} className="p-0">
                     <Empty className="py-10">
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -388,7 +468,7 @@ function OrderRow({
   isAdmin,
   onDelete,
 }: {
-  order: OrderSummary;
+  order: OrderListEntry;
   isAdmin: boolean;
   onDelete: () => void;
 }) {
@@ -406,16 +486,23 @@ function OrderRow({
           </Link>
           <span className="hidden truncate text-xs text-muted-foreground sm:block">
             {order.customer.phone ?? "Sin teléfono"}
-            <span className="lg:hidden"> · {order.branch.name}</span>
+            <span className="2xl:hidden"> · {order.branch.name}</span>
           </span>
           {/* En móvil no cabe la columna Entrega: la fecha va bajo el nombre. */}
           <span className="truncate text-xs text-muted-foreground tabular-nums sm:hidden">
             {dayFormatter.format(delivery)} · Recoge {timeFormatter.format(delivery)} ·{" "}
             {order.branch.name}
           </span>
+          {/* Sin la columna Artículos, van resumidos bajo el nombre. */}
+          <span className="truncate text-xs text-muted-foreground md:hidden">
+            {order.items.map(itemLabel).join(", ")}
+          </span>
         </div>
       </TableCell>
-      <TableCell className="hidden max-w-0 truncate px-3 lg:table-cell">
+      <TableCell className="hidden px-3 md:table-cell">
+        <OrderItems items={order.items} />
+      </TableCell>
+      <TableCell className="hidden max-w-0 truncate px-3 2xl:table-cell">
         {order.branch.name}
       </TableCell>
       <TableCell className="hidden px-3 sm:table-cell">
@@ -614,5 +701,29 @@ function PageButtons({
         </PaginationItem>
       </PaginationContent>
     </Pagination>
+  );
+}
+
+const VISIBLE_ITEMS = 3;
+
+/** Los platillos del pedido; si son muchos, los primeros y cuántos faltan. */
+function OrderItems({ items }: { items: OrderListEntry["items"] }) {
+  const hidden = items.slice(VISIBLE_ITEMS);
+  return (
+    <ul className="flex flex-col gap-0.5 py-1 text-sm">
+      {items.slice(0, VISIBLE_ITEMS).map((item) => (
+        <li key={item.itemId} className="flex gap-2">
+          <span className="min-w-0 flex-1 whitespace-normal">{item.name}</span>
+          <span className="shrink-0 font-medium tabular-nums">
+            {formatQuantity(item.quantity)} kg
+          </span>
+        </li>
+      ))}
+      {hidden.length > 0 && (
+        <li className="text-xs text-muted-foreground" title={hidden.map(itemLabel).join("\n")}>
+          +{hidden.length} más
+        </li>
+      )}
+    </ul>
   );
 }

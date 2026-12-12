@@ -128,7 +128,36 @@ export class DrizzleOrderRepo implements OrderRepo {
       number
     >;
     for (const row of byStatus) statusCounts[row.status] = row.count;
-    return { orders: rows.map(toSummary), total, statusCounts };
+
+    // The page's dishes in one query, heaviest first within each order.
+    const lines = rows.length
+      ? await this.conn
+          .select({
+            orderId: orderItems.orderId,
+            itemId: items.id,
+            name: items.name,
+            quantity: orderItems.quantity,
+          })
+          .from(orderItems)
+          .innerJoin(items, eq(items.id, orderItems.itemId))
+          .where(
+            inArray(
+              orderItems.orderId,
+              rows.map((row) => row.id),
+            ),
+          )
+          .orderBy(desc(orderItems.quantity), asc(items.name))
+      : [];
+    const linesByOrder = Map.groupBy(lines, (line) => line.orderId);
+
+    return {
+      orders: rows.map((row) => ({
+        ...toSummary(row),
+        items: (linesByOrder.get(row.id) ?? []).map(({ orderId: _orderId, ...line }) => line),
+      })),
+      total,
+      statusCounts,
+    };
   }
 
   findById(id: string) {

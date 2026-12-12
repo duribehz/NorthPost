@@ -112,10 +112,7 @@ export class DrizzleDashboardRepo implements DashboardRepo {
     };
   }
 
-  production(
-    { day, branchId }: { day: string; branchId?: string },
-    timeZone: string,
-  ): Promise<ProductionLine[]> {
+  production(filters: DashboardFilters, timeZone: string): Promise<ProductionLine[]> {
     const firstDelivery = sql<Date>`min(${orders.deliveryDate})`.mapWith(orders.deliveryDate);
     return this.conn
       .select({
@@ -128,7 +125,7 @@ export class DrizzleDashboardRepo implements DashboardRepo {
       .from(orderItems)
       .innerJoin(orders, eq(orders.id, orderItems.orderId))
       .innerJoin(items, eq(items.id, orderItems.itemId))
-      .where(and(...conditions({ from: day, to: day, branchId }, timeZone)))
+      .where(and(...conditions(filters, timeZone)))
       .groupBy(items.id, items.name)
       .orderBy(sql`min(${orders.deliveryDate})`, asc(items.name));
   }

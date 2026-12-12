@@ -6,6 +6,7 @@ import {
   ORDER_STATUSES,
   PAYMENT_METHODS,
   type OrderDetail,
+  type OrderListEntry,
   type OrderSummary,
 } from "../entities/order.js";
 
@@ -40,6 +41,17 @@ const orderSummaryShape = {
 };
 
 export const OrderSummaryResponse = z.object(orderSummaryShape).openapi("OrderSummary");
+
+// Extends the summary so the API description keeps `OrderSummary` as its base.
+export const OrderListEntryResponse = OrderSummaryResponse.extend({
+  items: z.array(
+    z.object({
+      itemId: z.uuid(),
+      name: z.string(),
+      quantity: storedQuantitySchema.describe("Kilos in thousandths: 2500 = 2.5 kg."),
+    }),
+  ),
+}).openapi("OrderListEntry");
 
 export const OrderPageMeta = z
   .object({
@@ -103,6 +115,10 @@ export function toOrderSummaryResponse(order: OrderSummary) {
     deliveryDate: order.deliveryDate.toISOString(),
     createdAt: order.createdAt.toISOString(),
   };
+}
+
+export function toOrderListEntryResponse(order: OrderListEntry) {
+  return { ...toOrderSummaryResponse(order), items: order.items };
 }
 
 export function toOrderDetailResponse(order: OrderDetail) {

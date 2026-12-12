@@ -5,10 +5,10 @@
  * NorthPost API
  * OpenAPI spec version: 1.0.0
  */
+import type { OrderListEntry } from "./orderListEntry";
 import type { OrderPageMeta } from "./orderPageMeta";
-import type { OrderSummary } from "./orderSummary";
 
 export type GetOrders200 = {
-  data: OrderSummary[];
+  data: OrderListEntry[];
   meta: OrderPageMeta;
 };

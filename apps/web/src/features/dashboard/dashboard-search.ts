@@ -5,8 +5,9 @@ export type DashboardSearch = {
   branch?: string;
   from?: string;
   to?: string;
-  /** Día de la lista de producción. */
-  day?: string;
+  /** Periodo de la lista de producción, aparte del general. */
+  pfrom?: string;
+  pto?: string;
   /** Sucursal de la lista de producción, aparte del filtro general. */
   kitchen?: string;
 };
@@ -27,7 +28,8 @@ export function parseDashboardSearch(raw: Record<string, unknown>): DashboardSea
     branch: text(raw.branch),
     from: day(raw.from),
     to: day(raw.to),
-    day: day(raw.day),
+    pfrom: day(raw.pfrom),
+    pto: day(raw.pto),
     kitchen: text(raw.kitchen),
   };
 }
@@ -51,8 +53,14 @@ export function resolvePeriod(search: DashboardSearch, today: Date) {
   return defaultPeriod(today);
 }
 
-export function todayString(today: Date) {
-  return toDayString(today);
+/** El periodo de producción: el de la URL si es válido, si no el día de hoy. */
+export function resolveProductionPeriod(search: DashboardSearch, today: Date) {
+  if (search.pfrom) {
+    const to = search.pto && search.pto >= search.pfrom ? search.pto : search.pfrom;
+    if (periodLength(search.pfrom, to) <= MAX_PERIOD_DAYS) return { from: search.pfrom, to };
+  }
+  const day = toDayString(today);
+  return { from: day, to: day };
 }
 
 /** "26.5%": una decimal, sin ".0", y 0% cuando no hay base. */
@@ -60,22 +68,4 @@ export function percentOf(part: number, whole: number) {
   if (whole <= 0) return "0%";
   const value = Math.round((part / whole) * 1000) / 10;
   return `${value}%`;
-}
-
-/** Un CSV que Excel abre con acentos (BOM) y comillas donde hacen falta. */
-export function toCsv(rows: (string | number)[][]) {
-  const cell = (value: string | number) => {
-    const text = String(value);
-    return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-  };
-  return `﻿${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
-}
-
-export function downloadCsv(fileName: string, rows: (string | number)[][]) {
-  const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
 }

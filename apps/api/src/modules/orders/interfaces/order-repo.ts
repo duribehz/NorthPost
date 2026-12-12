@@ -10,6 +10,7 @@ import type {
   OrderBranchNotFoundError,
   OrderDeliveredError,
   OrderDetail,
+  OrderListEntry,
   OrderItemNotFoundError,
   OrderNotFoundError,
   OrderPaymentStatus,
@@ -27,7 +28,7 @@ import type {
 export type OrderPageRequest = { page: number; pageSize: number };
 
 export type OrderPage = {
-  orders: OrderSummary[];
+  orders: OrderListEntry[];
   /** Orders that match every filter. */
   total: number;
   /** Orders that match every filter but the status, by status. */

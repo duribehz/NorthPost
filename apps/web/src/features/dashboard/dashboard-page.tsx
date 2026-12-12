@@ -49,39 +49,24 @@ import { ORDER_STATUSES, ORDER_STATUS_LABELS } from "@/features/orders/labels";
 import { formatQuantity } from "@/features/orders/order-math";
 import { fromDayString } from "@/features/orders/orders-search";
 import { ORDER_STATUS_COLORS } from "@/features/orders/status-badge";
+import { downloadCsv } from "@/lib/csv";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
-  downloadCsv,
   percentOf,
   resolvePeriod,
-  todayString,
+  resolveProductionPeriod,
   type DashboardSearch,
 } from "./dashboard-search";
 import { ProductionCard } from "./production-card";
 
 const route = getRouteApi("/");
-const shortDayFormatter = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short" });
-const monthFormatter = new Intl.DateTimeFormat("es-MX", { month: "long" });
-
-/** "18 al 24 de diciembre" o "29 de noviembre al 2 de diciembre". */
-function periodLabel(from: string, to: string) {
-  const start = fromDayString(from);
-  const end = fromDayString(to);
-  if (from === to) return `${end.getDate()} de ${monthFormatter.format(end)}`;
-  const sameMonth =
-    start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  return sameMonth
-    ? `${start.getDate()} al ${end.getDate()} de ${monthFormatter.format(end)}`
-    : `${start.getDate()} de ${monthFormatter.format(start)} al ${end.getDate()} de ${monthFormatter.format(end)}`;
-}
-
 export function DashboardPage() {
   const search = route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const today = useMemo(() => new Date(), []);
   const { from, to } = resolvePeriod(search, today);
-  const productionDay = search.day ?? todayString(today);
+  const productionPeriod = resolveProductionPeriod(search, today);
   const productionBranch = search.kitchen === "all" ? undefined : (search.kitchen ?? search.branch);
 
   // Al mandar a un vendedor a su sección, la página alcanza a montarse un instante: sin la
@@ -215,23 +200,30 @@ export function DashboardPage() {
           )}
         >
           <Kpis summary={summary} />
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
-            <OrdersByDay summary={summary} from={from} to={to} />
-            <StatusDistribution summary={summary} />
-          </div>
         </div>
       )}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
         <ProductionCard
-          day={productionDay}
+          from={productionPeriod.from}
+          to={productionPeriod.to}
           branchId={productionBranch}
           branches={branches}
           enabled={canSee}
-          onDayChange={(day) => setSearch({ day })}
+          onPeriodChange={(start, end) => setSearch({ pfrom: start, pto: end })}
           onBranchChange={(branchId) => setSearch({ kitchen: branchId ?? "all" })}
         />
-        {!(summaryQuery.error && !summary) && <TopItems summary={summary} />}
+        {!(summaryQuery.error && !summary) && (
+          <div
+            className={cn(
+              "flex flex-col gap-4",
+              summaryQuery.isValidating && summary && "opacity-60 transition-opacity",
+            )}
+          >
+            <StatusDistribution summary={summary} />
+            <TopItems summary={summary} />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -334,78 +326,6 @@ function NoData({ children }: { children: React.ReactNode }) {
     <p className="flex h-full min-h-24 items-center justify-center text-sm text-muted-foreground">
       {children}
     </p>
-  );
-}
-
-/** Barras por día de entrega; el día más cargado en rojo. */
-function OrdersByDay({
-  summary,
-  from,
-  to,
-}: {
-  summary?: DashboardSummary;
-  from: string;
-  to: string;
-}) {
-  const days = summary?.byDay ?? [];
-  const max = Math.max(0, ...days.map((day) => day.orders));
-  // Con muchos días no caben "18 dic" ni los números: queda el día del mes y el total al pasar.
-  const compact = days.length > 14;
-
-  return (
-    <ChartCard title="Pedidos por día" description={`Fecha de entrega · ${periodLabel(from, to)}`}>
-      {!summary ? (
-        <Skeleton className="h-56 w-full" />
-      ) : max === 0 ? (
-        <div className="h-56">
-          <NoData>Sin pedidos en este periodo.</NoData>
-        </div>
-      ) : (
-        <div
-          className={cn("flex h-56 items-stretch", compact ? "gap-0.5 sm:gap-1" : "gap-2 sm:gap-4")}
-        >
-          {days.map((day, index) => {
-            const label = shortDayFormatter.format(fromDayString(day.day));
-            const isPeak = day.orders === max;
-            return (
-              <div
-                key={day.day}
-                className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
-                title={`${label}: ${day.orders} ${day.orders === 1 ? "pedido" : "pedidos"}`}
-              >
-                <div className="flex w-full flex-1 flex-col items-center justify-end gap-1.5">
-                  {(!compact || isPeak) && (
-                    <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                      {day.orders}
-                    </span>
-                  )}
-                  <div
-                    className={cn(
-                      "w-full max-w-11 rounded-t-[4px]",
-                      day.orders === 0 ? "bg-muted" : isPeak ? "bg-primary" : "bg-amber-500",
-                    )}
-                    style={{ height: day.orders === 0 ? 2 : `${(day.orders / max) * 80}%` }}
-                  />
-                </div>
-                <span
-                  className={cn(
-                    "whitespace-nowrap text-muted-foreground",
-                    compact ? "text-[10px] leading-4" : "text-xs",
-                    // En pantallas chicas no caben todos: uno de cada cinco y el último.
-                    compact &&
-                      index % 5 !== 0 &&
-                      index !== days.length - 1 &&
-                      "invisible sm:visible",
-                  )}
-                >
-                  {compact ? fromDayString(day.day).getDate() : label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </ChartCard>
   );
 }
 
