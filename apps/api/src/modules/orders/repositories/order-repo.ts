@@ -112,7 +112,8 @@ export class DrizzleOrderRepo implements OrderRepo {
     const [rows, [{ total } = { total: 0 }], byStatus] = await Promise.all([
       selectSummaries(this.conn)
         .where(matching)
-        .orderBy(desc(orders.createdAt), desc(orders.id))
+        // Earliest pickup first; same time, in the order they were taken.
+        .orderBy(asc(orders.deliveryDate), asc(orders.createdAt), asc(orders.id))
         .limit(pageSize)
         .offset((page - 1) * pageSize),
       this.conn.select({ total: count() }).from(orders).where(matching),

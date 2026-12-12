@@ -65,7 +65,7 @@ ordersRouter.openapi(
     path: "/",
     operationId: "getOrders",
     tags: ["Orders"],
-    summary: "List a page of orders, newest first",
+    summary: "List a page of orders, earliest delivery first",
     request: { query: ListOrdersQuery },
     responses: {
       200: {

@@ -104,8 +104,7 @@ export type DeleteOrderError = OrderNotFoundError | OrderDeliveredError;
  * order, checks the rules there, and undoes everything when it answers with an error.
  */
 export interface OrderRepo {
-  /** Orders matching `filters`, newest first. */
-  /** A page of the orders that match, newest first, with how many match in each status. */
+  /** A page of the orders that match, earliest delivery first, with how many match in each status. */
   findPage(filters: OrderFilters, page: OrderPageRequest): Promise<OrderPage>;
   findById(id: string): Promise<OrderDetail | undefined>;
   /** Stores an order priced at its items' current prices, with any payments made up front. */
