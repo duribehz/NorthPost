@@ -4,6 +4,8 @@ import type { Executor } from "@/infrastructure/database/client.js";
 import { errorSchema } from "@/infrastructure/http/contracts.js";
 import { errorResponse } from "@/infrastructure/http/error-response.js";
 import type { State } from "@/infrastructure/http/state.js";
+import { getMailer } from "@/infrastructure/email/mailer.js";
+import { receiptImages } from "../emails/receipt-images.js";
 import { DrizzleOrderRepo } from "../repositories/order-repo.js";
 import { AddPaymentRequest, addPaymentUseCase } from "../usecases/add-payment.js";
 import {
@@ -22,6 +24,11 @@ import {
   toOrderDetailResponse,
   toOrderSummaryResponse,
 } from "../usecases/order-response.js";
+import {
+  SendReceiptRequest,
+  sendReceiptUseCase,
+  SentReceiptResponse,
+} from "../usecases/send-receipt.js";
 import { UpdateOrderRequest, updateOrderUseCase } from "../usecases/update-order.js";
 
 const OrderIdParams = z.object({
@@ -284,6 +291,40 @@ ordersRouter.openapi(
       return ctx.json(body, status);
     }
     return ctx.json({ data: toOrderDetailResponse(result.unwrap()) }, 200);
+  },
+);
+
+ordersRouter.openapi(
+  createRoute({
+    method: "post",
+    path: "/{orderId}/receipt/email",
+    operationId: "postOrdersOrderIdReceiptEmail",
+    tags: ["Orders"],
+    summary: "Email the order's receipt",
+    request: { params: OrderIdParams, body: jsonBody(SendReceiptRequest) },
+    responses: {
+      200: {
+        description: "Receipt sent",
+        content: { "application/json": { schema: z.object({ data: SentReceiptResponse }) } },
+      },
+      400: { description: "No address to send it to", content: ErrorBody },
+      404: { description: "Order not found", content: ErrorBody },
+      503: { description: "Email isn't configured or the provider failed", content: ErrorBody },
+    },
+  }),
+  async (ctx) => {
+    const { orderId } = ctx.req.valid("param");
+    const result = await sendReceiptUseCase(orderId, ctx.req.valid("json"), {
+      ...orderDeps(ctx.get("db")),
+      mailer: getMailer(),
+      images: receiptImages,
+      timeZone: process.env.APP_TIME_ZONE?.trim() || "America/Mexico_City",
+    });
+    if (result.isErr()) {
+      const { body, status } = errorResponse(result.unwrapErr());
+      return ctx.json(body, status);
+    }
+    return ctx.json({ data: result.unwrap() }, 200);
   },
 );
 

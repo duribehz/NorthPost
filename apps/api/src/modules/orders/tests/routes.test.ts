@@ -2,6 +2,11 @@ import { describe, expect, mock, test } from "bun:test";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Err, Ok, type Result } from "oxide.ts";
 
+import {
+  EmailNotConfiguredError,
+  type Email,
+  type SendEmailError,
+} from "@/infrastructure/email/mailer.js";
 import { errorHandler } from "@/infrastructure/http/error-handler.js";
 import { configureOpenApi } from "@/infrastructure/http/openapi.js";
 import type { State } from "@/infrastructure/http/state.js";
@@ -120,6 +125,16 @@ mock.module("../repositories/order-repo.js", () => ({
     return orderRepo;
   },
 }));
+
+// Email: a fake mailer, so no test talks to Resend.
+const realMailer = await import("@/infrastructure/email/mailer.js");
+const mailer = {
+  send: mock(async (_email: Email): Promise<Result<{ id: string }, SendEmailError>> =>
+    Ok({ id: "email-1" }),
+  ),
+};
+mock.module("@/infrastructure/email/mailer.js", () => ({ ...realMailer, getMailer: () => mailer }));
+mock.module("../emails/receipt-images.js", () => ({ receiptImages: async () => [] }));
 
 const { ordersRouter } = await import("../routers/orders.js");
 
@@ -398,5 +413,51 @@ describe("order routes", () => {
     expect(document.paths["/v1/orders/{orderId}/status"]?.patch).toBeDefined();
     expect(document.paths["/v1/orders/{orderId}/payments"]?.post).toBeDefined();
     expect(document.paths["/v1/orders/{orderId}/payments/{paymentId}"]?.delete).toBeDefined();
+  });
+});
+
+describe("POST /v1/orders/{orderId}/receipt/email", () => {
+  const path = `/v1/orders/${ids.order}/receipt/email`;
+
+  test("sends the receipt to the address given", async () => {
+    const response = await send(path, "POST", { to: "otra@correo.com" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { to: "otra@correo.com" } });
+    const email = mailer.send.mock.lastCall![0];
+    expect(email.to).toBe("otra@correo.com");
+    expect(email.subject).toContain("Tu recibo de Currucucú");
+    expect(email.html).toContain("María González");
+  });
+
+  test("uses the customer's email when none is given, and asks for one when there's none", async () => {
+    orderRepo.findById.mockImplementationOnce(async () => ({
+      ...order,
+      customer: { ...order.customer, email: "maria@correo.com" },
+    }));
+    const toCustomer = await send(path, "POST", {});
+    expect(await toCustomer.json()).toEqual({ data: { to: "maria@correo.com" } });
+
+    const missing = await send(path, "POST", {});
+    expect(missing.status).toBe(400);
+    expect((await missing.json()).error.code).toBe("RECEIPT_EMAIL_MISSING");
+  });
+
+  test("rejects bad addresses and unknown orders", async () => {
+    expect((await send(path, "POST", { to: "no-es-correo" })).status).toBe(400);
+    const unknown = await send(
+      "/v1/orders/40000000-0000-4000-8000-000000000999/receipt/email",
+      "POST",
+      { to: "maria@correo.com" },
+    );
+    expect(unknown.status).toBe(404);
+  });
+
+  test("answers 503 when email isn't configured", async () => {
+    mailer.send.mockImplementationOnce(async () => Err(new EmailNotConfiguredError()));
+    const response = await send(path, "POST", { to: "maria@correo.com" });
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("EMAIL_NOT_CONFIGURED");
   });
 });

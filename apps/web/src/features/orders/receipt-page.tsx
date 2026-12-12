@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowLeft, ClipboardX, Download, ImageDown, RefreshCw } from "lucide-react";
+import { ArrowLeft, ClipboardX, Download, ImageDown, Mail, RefreshCw } from "lucide-react";
 
 import { useGetOrdersOrderId } from "@/api/generated/orders/orders";
 import { ApiError } from "@/api/http-client";
@@ -21,6 +21,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { OrderReceipt } from "./order-receipt";
 import { paidOn, receiptDay, receiptFileName } from "./receipt";
+import { SendReceiptDialog } from "./send-receipt-dialog";
 
 const route = getRouteApi("/orders/$orderId_/receipt");
 
@@ -35,6 +36,7 @@ export function ReceiptPage() {
   const order = orderQuery.data?.status === 200 ? orderQuery.data.data.data : undefined;
   const receiptRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState<Format>();
+  const [sending, setSending] = useState(false);
 
   async function download(format: Format) {
     const node = receiptRef.current;
@@ -143,7 +145,11 @@ export function ReceiptPage() {
               Pedido del {receiptDay(order.createdAt)} · {paymentSummary}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setSending(true)}>
+              <Mail data-icon="inline-start" />
+              Enviar por correo
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -175,6 +181,8 @@ export function ReceiptPage() {
       </header>
 
       <OrderReceipt ref={receiptRef} order={order} />
+
+      <SendReceiptDialog order={order} open={sending} onOpenChange={setSending} />
     </div>
   );
 }

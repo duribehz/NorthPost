@@ -1,5 +1,11 @@
 /** What went wrong, from the point of view of whoever made the request. */
-export type ErrorKind = "invalid" | "unauthorized" | "forbidden" | "not_found" | "conflict";
+export type ErrorKind =
+  | "invalid"
+  | "unauthorized"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "unavailable";
 
 /**
  * The shape every error a use case returns has. Modules don't import this: their error classes
@@ -13,6 +19,8 @@ const STATUS = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  // Something the server depends on (like the email provider) is missing or failing.
+  unavailable: 503,
 } as const;
 
 /**

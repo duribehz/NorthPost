@@ -25,6 +25,8 @@ import type {
   PatchOrdersOrderIdStatus200,
   PostOrders201,
   PostOrdersOrderIdPayments201,
+  PostOrdersOrderIdReceiptEmail200,
+  SendReceipt,
   UpdateOrder,
 } from "../models";
 
@@ -771,6 +773,108 @@ export const useDeleteOrdersOrderIdPaymentsPaymentId = <TError = ApiError>(
     paymentId,
     requestOptions,
   );
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+  return {
+    swrKey,
+    ...query,
+  };
+};
+export type postOrdersOrderIdReceiptEmailResponse200 = {
+  data: PostOrdersOrderIdReceiptEmail200;
+  status: 200;
+};
+
+export type postOrdersOrderIdReceiptEmailResponse400 = {
+  data: ApiError;
+  status: 400;
+};
+
+export type postOrdersOrderIdReceiptEmailResponse404 = {
+  data: ApiError;
+  status: 404;
+};
+
+export type postOrdersOrderIdReceiptEmailResponse503 = {
+  data: ApiError;
+  status: 503;
+};
+
+export type postOrdersOrderIdReceiptEmailResponseSuccess =
+  postOrdersOrderIdReceiptEmailResponse200 & {
+    headers: Headers;
+  };
+export type postOrdersOrderIdReceiptEmailResponseError = (
+  | postOrdersOrderIdReceiptEmailResponse400
+  | postOrdersOrderIdReceiptEmailResponse404
+  | postOrdersOrderIdReceiptEmailResponse503
+) & {
+  headers: Headers;
+};
+
+export type postOrdersOrderIdReceiptEmailResponse =
+  | postOrdersOrderIdReceiptEmailResponseSuccess
+  | postOrdersOrderIdReceiptEmailResponseError;
+
+export const getPostOrdersOrderIdReceiptEmailUrl = (orderId: string) => {
+  return `/v1/orders/${orderId}/receipt/email`;
+};
+
+/**
+ * @summary Email the order's receipt
+ */
+export const postOrdersOrderIdReceiptEmail = async (
+  orderId: string,
+  sendReceipt: SendReceipt,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<postOrdersOrderIdReceiptEmailResponse> => {
+  return apiClient<postOrdersOrderIdReceiptEmailResponse>(
+    getPostOrdersOrderIdReceiptEmailUrl(orderId),
+    {
+      ...options,
+      method: "POST",
+      headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+      body: JSON.stringify(sendReceipt),
+    },
+  );
+};
+
+export const getPostOrdersOrderIdReceiptEmailMutationFetcher = (
+  orderId: string,
+  options?: SecondParameter<typeof apiClient>,
+) => {
+  return (_: Key, { arg }: { arg: SendReceipt }) => {
+    return postOrdersOrderIdReceiptEmail(orderId, arg, options);
+  };
+};
+export const getPostOrdersOrderIdReceiptEmailMutationKey = (orderId: string) =>
+  [`/v1/orders/${orderId}/receipt/email`] as const;
+
+export type PostOrdersOrderIdReceiptEmailMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postOrdersOrderIdReceiptEmail>>
+>;
+
+/**
+ * @summary Email the order's receipt
+ */
+export const usePostOrdersOrderIdReceiptEmail = <TError = ApiError>(
+  orderId: string,
+  options?: {
+    swr?: SWRMutationConfiguration<
+      Awaited<ReturnType<typeof postOrdersOrderIdReceiptEmail>>,
+      TError,
+      Key,
+      SendReceipt,
+      Awaited<ReturnType<typeof postOrdersOrderIdReceiptEmail>>
+    > & { swrKey?: string };
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+  const swrKey = swrOptions?.swrKey ?? getPostOrdersOrderIdReceiptEmailMutationKey(orderId);
+  const swrFn = getPostOrdersOrderIdReceiptEmailMutationFetcher(orderId, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions);
 
