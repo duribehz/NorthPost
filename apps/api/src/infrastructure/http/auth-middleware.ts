@@ -81,6 +81,7 @@ export const authenticateRequest: MiddlewareHandler<State> = async (context, nex
     );
   context.set("userId", session.userId);
   context.set("userName", session.userName);
+  context.set("userRole", session.role);
   context.set("sessionId", session.sessionId);
   context.set("sessionTokenHash", tokenHash);
   await next();

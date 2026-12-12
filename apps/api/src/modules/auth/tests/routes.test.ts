@@ -15,6 +15,7 @@ const user: UserProfile = {
   firstName: "Ana",
   lastName: "López",
   userName: "ana",
+  role: "admin",
   createdAt: now,
 };
 const credentials: Credentials = {

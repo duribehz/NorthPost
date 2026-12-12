@@ -25,3 +25,10 @@ function isErrorPayload(value: unknown): value is ErrorPayload {
     typeof error.message === "string",
   );
 }
+
+/** The error code the API answered with, if the error came from it. */
+export function getApiErrorCode(error: unknown) {
+  return error instanceof ApiError && isErrorPayload(error.data)
+    ? error.data.error.code
+    : undefined;
+}

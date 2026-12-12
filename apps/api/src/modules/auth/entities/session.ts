@@ -1,3 +1,5 @@
+import type { UserRole } from "@/modules/users/entities/user.js";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Sessions last 30 days. Activity renews them, so regular users are not signed out.
@@ -12,6 +14,7 @@ export type Session = {
   sessionId: string;
   userId: string;
   userName: string;
+  role: UserRole;
   expiresAt: Date;
   lastUsedAt: Date | null;
   /** Whether its cookie outlives the browser. */

@@ -5,11 +5,13 @@
  * NorthPost API
  * OpenAPI spec version: 1.0.0
  */
+import type { UserRole } from "./userRole";
 
 export interface User {
   id: string;
   firstName: string;
   lastName: string;
   userName: string;
+  role: UserRole;
   createdAt: string;
 }

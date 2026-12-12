@@ -5,6 +5,7 @@
  * NorthPost API
  * OpenAPI spec version: 1.0.0
  */
+import type { CreateUserRole } from "./createUserRole";
 
 export interface CreateUser {
   /**
@@ -27,4 +28,5 @@ export interface CreateUser {
    * @maxLength 200
    */
   password: string;
+  role: CreateUserRole;
 }

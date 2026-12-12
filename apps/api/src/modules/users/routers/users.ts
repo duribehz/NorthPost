@@ -127,19 +127,28 @@ usersRouter.openapi(
         description: "Invalid request",
         content: { "application/json": { schema: errorSchema } },
       },
+      403: {
+        description: "The super admin can't be edited",
+        content: { "application/json": { schema: errorSchema } },
+      },
       404: {
         description: "User not found",
         content: { "application/json": { schema: errorSchema } },
       },
       409: {
-        description: "User name already exists",
+        description: "User name already exists, or you tried to change your own role",
         content: { "application/json": { schema: errorSchema } },
       },
     },
   }),
   async (ctx) => {
     const { userId } = ctx.req.valid("param");
-    const result = await updateUserUseCase(userId, ctx.req.valid("json"), userDeps(ctx.get("db")));
+    const result = await updateUserUseCase(
+      userId,
+      ctx.req.valid("json"),
+      { userId: ctx.get("userId"), sessionId: ctx.get("sessionId") },
+      userDeps(ctx.get("db")),
+    );
     if (result.isErr()) {
       const { body, status } = errorResponse(result.unwrapErr());
       return ctx.json(body, status);
@@ -162,19 +171,23 @@ usersRouter.openapi(
         description: "Invalid user ID",
         content: { "application/json": { schema: errorSchema } },
       },
+      403: {
+        description: "The super admin can't be deleted",
+        content: { "application/json": { schema: errorSchema } },
+      },
       404: {
         description: "User not found",
         content: { "application/json": { schema: errorSchema } },
       },
       409: {
-        description: "User took or delivered one or more orders",
+        description: "User took or delivered orders, or it's your own user",
         content: { "application/json": { schema: errorSchema } },
       },
     },
   }),
   async (ctx) => {
     const { userId } = ctx.req.valid("param");
-    const result = await deleteUserUseCase(userId, userDeps(ctx.get("db")));
+    const result = await deleteUserUseCase(userId, ctx.get("userId"), userDeps(ctx.get("db")));
     if (result.isErr()) {
       const { body, status } = errorResponse(result.unwrapErr());
       return ctx.json(body, status);

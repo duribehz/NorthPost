@@ -276,6 +276,11 @@ export type patchUsersUserIdResponse400 = {
   status: 400;
 };
 
+export type patchUsersUserIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
 export type patchUsersUserIdResponse404 = {
   data: ApiError;
   status: 404;
@@ -291,6 +296,7 @@ export type patchUsersUserIdResponseSuccess = patchUsersUserIdResponse200 & {
 };
 export type patchUsersUserIdResponseError = (
   | patchUsersUserIdResponse400
+  | patchUsersUserIdResponse403
   | patchUsersUserIdResponse404
   | patchUsersUserIdResponse409
 ) & {
@@ -373,6 +379,11 @@ export type deleteUsersUserIdResponse400 = {
   status: 400;
 };
 
+export type deleteUsersUserIdResponse403 = {
+  data: ApiError;
+  status: 403;
+};
+
 export type deleteUsersUserIdResponse404 = {
   data: ApiError;
   status: 404;
@@ -388,6 +399,7 @@ export type deleteUsersUserIdResponseSuccess = deleteUsersUserIdResponse200 & {
 };
 export type deleteUsersUserIdResponseError = (
   | deleteUsersUserIdResponse400
+  | deleteUsersUserIdResponse403
   | deleteUsersUserIdResponse404
   | deleteUsersUserIdResponse409
 ) & {

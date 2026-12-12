@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { Err, Ok, type Result } from "oxide.ts";
 
-import type { UserProfile } from "../entities/user.js";
+import { ASSIGNABLE_ROLES, type UserProfile } from "../entities/user.js";
 import type { UserRepo } from "../interfaces/user-repo.js";
 import { UserNameConflictError } from "./errors.js";
 
@@ -11,6 +11,8 @@ export const CreateUserRequest = z
     lastName: z.string().trim().min(1).max(150),
     userName: z.string().trim().min(3).max(100).toLowerCase(),
     password: z.string().min(12).max(200),
+    /** The super admin can't be made from the app. */
+    role: z.enum(ASSIGNABLE_ROLES),
   })
   .openapi("CreateUser");
 
@@ -25,6 +27,7 @@ export async function createUserUseCase(
     lastName: data.lastName,
     userName: data.userName,
     passwordHash: await deps.hashPassword(data.password),
+    role: data.role,
   });
   return created ? Ok(created) : Err(new UserNameConflictError());
 }

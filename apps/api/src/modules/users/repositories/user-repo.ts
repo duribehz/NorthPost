@@ -1,7 +1,8 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 
 import type { Executor } from "@/infrastructure/database/client.js";
 import { isPgError, PG_FOREIGN_KEY_VIOLATION } from "@/infrastructure/database/pg-error.js";
+import { authSessions } from "@/infrastructure/database/schema/auth-sessions.js";
 import { users } from "@/infrastructure/database/schema/users.js";
 import type { NewUser, UserChanges } from "../entities/user.js";
 import type { DeleteUserOutcome, UserRepo } from "../interfaces/user-repo.js";
@@ -12,6 +13,7 @@ const profile = {
   firstName: users.firstName,
   lastName: users.lastName,
   userName: users.userName,
+  role: users.role,
   createdAt: users.createdAt,
 };
 
@@ -64,5 +66,18 @@ export class DrizzleUserRepo implements UserRepo {
       if (isPgError(error, PG_FOREIGN_KEY_VIOLATION)) return { status: "in_use" };
       throw error;
     }
+  }
+
+  async revokeSessions(userId: string, exceptSessionId?: string) {
+    await this.conn
+      .update(authSessions)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(authSessions.userId, userId),
+          isNull(authSessions.revokedAt),
+          exceptSessionId ? ne(authSessions.id, exceptSessionId) : undefined,
+        ),
+      );
   }
 }

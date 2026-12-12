@@ -5,6 +5,7 @@
  * NorthPost API
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateUserRole } from "./updateUserRole";
 
 export interface UpdateUser {
   /**
@@ -27,4 +28,5 @@ export interface UpdateUser {
    * @maxLength 200
    */
   password?: string;
+  role?: UpdateUserRole;
 }

@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/reac
 import { ClipboardList, LayoutDashboard, LogOut, Store, Users, Utensils } from "lucide-react";
 
 import { useGetAuthMe, usePostAuthLogout } from "@/api/generated/authentication/authentication";
-import type { User } from "@/api/generated/models";
+import type { User, UserRole } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
 import { AppLogo } from "@/components/app-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -18,7 +18,6 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -28,21 +27,26 @@ import {
 } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { canAccessPath, homePath, ROLE_LABELS } from "@/features/auth/roles";
 
 type NavigationItem = {
   label: string;
   icon: ComponentType;
-  /** Sin ruta = la pantalla todavía no existe. */
-  path?: "/" | "/menu" | "/branches";
+  path: "/" | "/orders" | "/menu" | "/branches" | "/users";
 };
 
 const navigationItems: NavigationItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "Pedidos", icon: ClipboardList },
+  { label: "Pedidos", icon: ClipboardList, path: "/orders" },
   { label: "Menú", icon: Utensils, path: "/menu" },
   { label: "Sucursales", icon: Store, path: "/branches" },
-  { label: "Usuarios", icon: Users },
+  { label: "Usuarios", icon: Users, path: "/users" },
 ];
+
+/** Cada rol ve solo las secciones a las que puede entrar. */
+function navigationFor(role: UserRole) {
+  return navigationItems.filter((item) => canAccessPath(role, item.path));
+}
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -77,6 +81,11 @@ export function AppShell() {
         </Button>
       </main>
     );
+  }
+
+  // Quien abre una sección que su rol no permite regresa a la suya.
+  if (!canAccessPath(currentUser.role, pathname)) {
+    return <Navigate to={homePath(currentUser.role)} replace />;
   }
 
   async function handleLogout() {
@@ -128,7 +137,7 @@ function AppSidebar({
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 pt-4 pb-0 group-data-[collapsible=icon]:px-2">
         <Link
-          to="/"
+          to={homePath(user.role)}
           onClick={closeOnMobile}
           className="flex items-center gap-2 rounded-md p-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:p-0"
         >
@@ -147,7 +156,7 @@ function AppSidebar({
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              {navigationItems.map((item) => (
+              {navigationFor(user.role).map((item) => (
                 <SidebarMenuItem key={item.label}>
                   <NavigationButton item={item} pathname={pathname} onNavigate={closeOnMobile} />
                 </SidebarMenuItem>
@@ -166,7 +175,7 @@ function AppSidebar({
             <span className="truncate text-sm font-medium text-foreground">
               {user.firstName} {user.lastName}
             </span>
-            <span className="truncate text-xs text-muted-foreground">@{user.userName}</span>
+            <span className="truncate text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</span>
           </div>
           <Tooltip>
             <TooltipTrigger
@@ -206,20 +215,6 @@ function NavigationButton({
 }) {
   const Icon = item.icon;
 
-  if (!item.path) {
-    return (
-      <>
-        <SidebarMenuButton aria-disabled="true" tabIndex={-1} className={navigationButtonClassName}>
-          <Icon />
-          <span>{item.label}</span>
-        </SidebarMenuButton>
-        <SidebarMenuBadge className="top-2! right-2 font-normal text-muted-foreground">
-          Pronto
-        </SidebarMenuBadge>
-      </>
-    );
-  }
-
   return (
     <SidebarMenuButton
       isActive={isActivePath(pathname, item.path)}
@@ -233,7 +228,7 @@ function NavigationButton({
   );
 }
 
-function isActivePath(pathname: string, path: NonNullable<NavigationItem["path"]>) {
+function isActivePath(pathname: string, path: NavigationItem["path"]) {
   return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
 }
 

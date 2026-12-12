@@ -33,6 +33,7 @@ export class DrizzleAuthRepo implements AuthRepo {
         sessionId: authSessions.id,
         userId: users.id,
         userName: users.userName,
+        role: users.role,
         expiresAt: authSessions.expiresAt,
         lastUsedAt: authSessions.lastUsedAt,
         persistent: authSessions.persistent,
@@ -72,6 +73,7 @@ export class DrizzleAuthRepo implements AuthRepo {
         firstName: users.firstName,
         lastName: users.lastName,
         userName: users.userName,
+        role: users.role,
         createdAt: users.createdAt,
       })
       .from(users)

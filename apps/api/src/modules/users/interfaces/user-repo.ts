@@ -18,4 +18,6 @@ export interface UserRepo {
   /** Returns undefined when the user does not exist. */
   update(id: string, changes: UserChanges): Promise<UserProfile | undefined>;
   delete(id: string): Promise<DeleteUserOutcome>;
+  /** Signs the user out everywhere, except in `exceptSessionId`. */
+  revokeSessions(userId: string, exceptSessionId?: string): Promise<void>;
 }
