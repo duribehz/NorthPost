@@ -38,7 +38,7 @@ export function BranchesPage() {
   }
 
   return (
-    <main className="flex w-full flex-col gap-6 p-4 sm:p-8">
+    <div className="flex w-full flex-col gap-6 p-4 sm:p-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-1 flex-col gap-1">
           <Breadcrumb>
@@ -146,7 +146,7 @@ export function BranchesPage() {
         }}
         onDeleted={() => branchesQuery.mutate()}
       />
-    </main>
+    </div>
   );
 }
 

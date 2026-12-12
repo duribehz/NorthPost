@@ -1,28 +1,47 @@
-import { useEffect, useState, type ComponentType } from "react";
+import type { ComponentType } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { House, LogOut, Menu, Store, X } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LogOut, Store, Users, Utensils } from "lucide-react";
 
 import { useGetAuthMe, usePostAuthLogout } from "@/api/generated/authentication/authentication";
+import type { User } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
 import { AppLogo } from "@/components/app-logo";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type NavigationItem = {
   label: string;
-  path: "/" | "/branches";
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType;
+  /** Sin ruta = la pantalla todavía no existe. */
+  path?: "/" | "/branches";
 };
 
-const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
-  {
-    label: "General",
-    items: [{ label: "Inicio", path: "/", icon: House }],
-  },
-  {
-    label: "Gestión",
-    items: [{ label: "Sucursales", path: "/branches", icon: Store }],
-  },
+const navigationItems: NavigationItem[] = [
+  { label: "Dashboard", icon: LayoutDashboard, path: "/" },
+  { label: "Pedidos", icon: ClipboardList },
+  { label: "Menú", icon: Utensils },
+  { label: "Sucursales", icon: Store, path: "/branches" },
+  { label: "Usuarios", icon: Users },
 ];
 
 export function AppShell() {
@@ -38,25 +57,12 @@ export function AppShell() {
   const isUnauthenticated =
     currentUserQuery.error?.status === 401 ||
     (currentUserQuery.data !== undefined && currentUserQuery.data.status !== 200);
-  const [isNavigationOpen, setIsNavigationOpen] = useState(false);
-  const [isSidebarVisible, setIsSidebarVisible] = useState(true);
-
-  useEffect(() => {
-    if (!isNavigationOpen) return;
-
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setIsNavigationOpen(false);
-    }
-
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [isNavigationOpen]);
 
   if (isLoginPage) return <Outlet />;
   if (isUnauthenticated) return <Navigate to="/login" replace />;
   if (currentUserQuery.isLoading) {
     return (
-      <main className="flex min-h-svh items-center justify-center gap-2 text-sm text-muted-foreground">
+      <main className="flex min-h-svh items-center justify-center gap-2 bg-muted text-sm text-muted-foreground">
         <Spinner />
         Cargando sesión…
       </main>
@@ -64,7 +70,7 @@ export function AppShell() {
   }
   if (!currentUser) {
     return (
-      <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-4 text-center">
+      <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-muted px-4 text-center">
         <p className="font-medium">No pudimos validar la sesión.</p>
         <Button variant="outline" onClick={() => void currentUserQuery.mutate()}>
           Intentar de nuevo
@@ -82,176 +88,155 @@ export function AppShell() {
     }
   }
 
-  const visibleItems = navigationGroups.flatMap((group) => group.items);
-
   return (
-    <div
-      className={`min-h-screen bg-[#fbfbfc] transition-[padding] duration-200 ${
-        isSidebarVisible ? "lg:pl-[232px]" : "lg:pl-16"
-      }`}
-    >
-      {isSidebarVisible ? (
-        <aside className="fixed inset-y-0 left-0 z-50 hidden w-[232px] lg:flex">
-          <SidebarContent pathname={pathname} groups={navigationGroups} />
-        </aside>
-      ) : (
-        <aside className="fixed inset-y-0 left-0 z-50 hidden w-16 flex-col items-center gap-2 border-r border-neutral-200 bg-white py-4 lg:flex">
-          <AppLogo className="mb-2 size-9" />
-          <nav aria-label="Navegación principal" className="flex flex-col items-center gap-1">
-            {visibleItems.map((item) => {
-              const Icon = item.icon;
-              const active = isActivePath(pathname, item.path);
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  title={item.label}
-                  aria-label={item.label}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex size-10 items-center justify-center rounded-xl transition-colors ${
-                    active
-                      ? "bg-neutral-100 text-neutral-950"
-                      : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-                  }`}
-                >
-                  <Icon className="size-5" />
-                </Link>
-              );
-            })}
-          </nav>
-        </aside>
-      )}
-
-      {isNavigationOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
-          <button
-            type="button"
-            aria-label="Cerrar navegación"
-            className="absolute inset-0 bg-foreground/45 backdrop-blur-[1px]"
-            onClick={() => setIsNavigationOpen(false)}
-          />
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navegación principal"
-            className="relative h-full w-[min(232px,calc(100vw-48px))] shadow-2xl"
-          >
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Cerrar navegación"
-              className="absolute top-5 right-4 z-10 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-              onClick={() => setIsNavigationOpen(false)}
-            >
-              <X className="size-5" />
-            </Button>
-            <SidebarContent
-              pathname={pathname}
-              groups={navigationGroups}
-              onNavigate={() => setIsNavigationOpen(false)}
-            />
-          </aside>
-        </div>
-      )}
-
-      <div className="min-h-screen">
-        <header className="sticky top-0 z-40 flex h-[64px] items-center justify-between gap-3 border-b bg-background/95 px-3 backdrop-blur sm:px-6">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              aria-label="Abrir navegación"
-              className="lg:hidden"
-              onClick={() => setIsNavigationOpen(true)}
-            >
-              <Menu className="size-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              aria-label={isSidebarVisible ? "Ocultar navegación" : "Mostrar navegación"}
-              aria-expanded={isSidebarVisible}
-              className="hidden lg:inline-flex"
-              onClick={() => setIsSidebarVisible((visible) => !visible)}
-            >
-              <Menu className="size-5" />
-            </Button>
-            <p className="text-sm text-muted-foreground sm:text-base">NorthPost</p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-sm font-medium sm:inline">
-              {currentUser.firstName} {currentUser.lastName}
-            </span>
-            <Button
-              variant="ghost"
-              size="lg"
-              disabled={logout.isMutating}
-              onClick={() => void handleLogout()}
-            >
-              <LogOut data-icon="inline-start" />
-              Cerrar sesión
-            </Button>
-          </div>
+    <SidebarProvider>
+      <AppSidebar
+        pathname={pathname}
+        user={currentUser}
+        isLoggingOut={logout.isMutating}
+        onLogout={() => void handleLogout()}
+      />
+      <SidebarInset className="min-w-0 bg-muted">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4 md:hidden">
+          <SidebarTrigger aria-label="Abrir navegación" />
+          <AppLogo className="size-7" />
+          <span className="font-semibold">NorthPost</span>
         </header>
-
         <Outlet />
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
 
-function isActivePath(pathname: string, path: NavigationItem["path"]) {
-  return pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
-}
-
-function SidebarContent({
+function AppSidebar({
   pathname,
-  groups,
-  onNavigate,
+  user,
+  isLoggingOut,
+  onLogout,
 }: {
   pathname: string;
-  groups: Array<{ label: string; items: NavigationItem[] }>;
-  onNavigate?: () => void;
+  user: User;
+  isLoggingOut: boolean;
+  onLogout: () => void;
 }) {
-  return (
-    <div className="flex h-full w-full flex-col border-r border-neutral-200 bg-white text-neutral-600">
-      <div className="flex h-[76px] items-center gap-3 px-5">
-        <AppLogo className="size-9 shrink-0" />
-        <p className="text-lg leading-6 font-semibold tracking-tight text-neutral-950">NorthPost</p>
-      </div>
+  const { isMobile, setOpenMobile } = useSidebar();
+  const closeOnMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
 
-      <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3 py-2">
-        {groups.map((group) => (
-          <div key={group.label} className="mb-6">
-            <p className="mb-2 px-3 text-[10px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
-              {group.label}
-            </p>
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive = isActivePath(pathname, item.path);
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={onNavigate}
-                    className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors ${
-                      isActive
-                        ? "bg-neutral-100 font-medium text-neutral-950"
-                        : "hover:bg-neutral-50 hover:text-neutral-950"
-                    }`}
-                  >
-                    <Icon className="size-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="px-3 pt-4 pb-0 group-data-[collapsible=icon]:px-2">
+        <Link
+          to="/"
+          onClick={closeOnMobile}
+          className="flex items-center gap-2 rounded-md p-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:p-0"
+        >
+          <AppLogo className="shrink-0" />
+          <span className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
+            <span className="text-base leading-6 font-semibold text-foreground">NorthPost</span>
+            <span className="text-xs text-muted-foreground">Cenas navideñas</span>
+          </span>
+        </Link>
+      </SidebarHeader>
+
+      <SidebarContent className="px-3 group-data-[collapsible=icon]:px-2">
+        <SidebarGroup className="p-0">
+          <SidebarGroupLabel className="h-auto px-3 pt-4 pb-2 text-xs font-medium text-muted-foreground uppercase">
+            Gestión
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-1">
+              {navigationItems.map((item) => (
+                <SidebarMenuItem key={item.label}>
+                  <NavigationButton item={item} pathname={pathname} onNavigate={closeOnMobile} />
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="px-3 pb-4 group-data-[collapsible=icon]:px-2">
+        <div className="flex items-center gap-2 overflow-hidden rounded-lg border bg-background p-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+          <Avatar className="size-8 shrink-0">
+            <AvatarFallback className="text-xs font-medium">{initials(user)}</AvatarFallback>
+          </Avatar>
+          <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
+            <span className="truncate text-sm font-medium text-foreground">
+              {user.firstName} {user.lastName}
+            </span>
+            <span className="truncate text-xs text-muted-foreground">@{user.userName}</span>
           </div>
-        ))}
-      </nav>
-    </div>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Cerrar sesión"
+                  disabled={isLoggingOut}
+                  onClick={onLogout}
+                />
+              }
+            >
+              {isLoggingOut ? <Spinner /> : <LogOut />}
+            </TooltipTrigger>
+            <TooltipContent side={isMobile ? "top" : "right"}>Cerrar sesión</TooltipContent>
+          </Tooltip>
+        </div>
+      </SidebarFooter>
+
+      <SidebarRail aria-label="Contraer o expandir navegación" title="Contraer o expandir" />
+    </Sidebar>
   );
+}
+
+const navigationButtonClassName =
+  "h-9 px-3 text-sidebar-foreground hover:bg-sidebar-foreground/5 hover:text-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground";
+
+function NavigationButton({
+  item,
+  pathname,
+  onNavigate,
+}: {
+  item: NavigationItem;
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const Icon = item.icon;
+
+  if (!item.path) {
+    return (
+      <>
+        <SidebarMenuButton aria-disabled="true" tabIndex={-1} className={navigationButtonClassName}>
+          <Icon />
+          <span>{item.label}</span>
+        </SidebarMenuButton>
+        <SidebarMenuBadge className="top-2! right-2 font-normal text-muted-foreground">
+          Pronto
+        </SidebarMenuBadge>
+      </>
+    );
+  }
+
+  return (
+    <SidebarMenuButton
+      isActive={isActivePath(pathname, item.path)}
+      tooltip={item.label}
+      className={navigationButtonClassName}
+      render={<Link to={item.path} onClick={onNavigate} />}
+    >
+      <Icon />
+      <span>{item.label}</span>
+    </SidebarMenuButton>
+  );
+}
+
+function isActivePath(pathname: string, path: NonNullable<NavigationItem["path"]>) {
+  return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
+}
+
+function initials(user: User) {
+  return `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
 }
