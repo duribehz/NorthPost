@@ -10,6 +10,10 @@ export const LoginRequest = z
   .object({
     userName: z.string().trim().min(1).max(100).toLowerCase(),
     password: z.string().min(1).max(200),
+    remember: z
+      .boolean()
+      .default(true)
+      .describe("Keep the session after the browser closes; otherwise it ends with the browser."),
   })
   .openapi("Login");
 
@@ -30,7 +34,12 @@ export async function loginUseCase(
   data: LoginRequest,
   client: { ipAddress: string | null; userAgent: string | null },
   deps: LoginDeps,
-): Promise<Result<{ token: string; expiresAt: Date; user: UserProfile }, InvalidCredentialsError>> {
+): Promise<
+  Result<
+    { token: string; expiresAt: Date; persistent: boolean; user: UserProfile },
+    InvalidCredentialsError
+  >
+> {
   const credentials = await deps.authRepo.findCredentials(data.userName);
   // An unknown user name still checks a password, so the response time doesn't reveal which
   // user names exist.
@@ -44,10 +53,11 @@ export async function loginUseCase(
     userId: credentials.userId,
     tokenHash: deps.hashToken(token),
     expiresAt,
+    persistent: data.remember,
     ...client,
   });
 
   const user = await deps.authRepo.findProfile(credentials.userId);
   if (!user) return Err(new InvalidCredentialsError());
-  return Ok({ token, expiresAt, user });
+  return Ok({ token, expiresAt, persistent: data.remember, user });
 }

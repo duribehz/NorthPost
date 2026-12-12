@@ -83,6 +83,21 @@ describe("authentication routes", () => {
     expect(stored.tokenHash).toBe(hashSessionToken(token));
     expect(stored.tokenHash).not.toBe(token);
     expect(stored.userAgent).toBe("test-agent");
+    expect(stored.persistent).toBe(true);
+  });
+
+  test("without remember, the cookie ends with the browser", async () => {
+    const response = await login({
+      userName: "ana",
+      password: "long-password-123",
+      remember: false,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Set-Cookie")).toMatch(
+      /^northpost_session=[\w-]+; Path=\/; HttpOnly; SameSite=Lax$/,
+    );
+    expect(authRepo.createSession.mock.lastCall![0].persistent).toBe(false);
   });
 
   test("refuses a wrong password without saying which part was wrong", async () => {

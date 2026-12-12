@@ -67,8 +67,11 @@ authRouter.openapi(
       const { body, status } = errorResponse(result.unwrapErr());
       return context.json(body, status);
     }
-    const { token, user } = result.unwrap();
-    context.header("Set-Cookie", sessionCookie(token, useSecureCookie(context.req.url)));
+    const { token, persistent, user } = result.unwrap();
+    context.header(
+      "Set-Cookie",
+      sessionCookie(token, useSecureCookie(context.req.url), persistent),
+    );
     context.header("Cache-Control", "no-store");
     return context.json({ data: toUserResponse(user) }, 200);
   },

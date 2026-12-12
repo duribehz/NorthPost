@@ -15,6 +15,13 @@
       "when": 1797085231838,
       "tag": "0001_gray_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797085674007,
+      "tag": "0002_stale_night_nurse",
+      "breakpoints": true
     }
   ]
 }

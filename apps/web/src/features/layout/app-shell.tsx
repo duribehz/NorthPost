@@ -1,12 +1,16 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { Link, Outlet, useLocation } from "@tanstack/react-router";
-import { House, Menu, X } from "lucide-react";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { House, LogOut, Menu, Store, X } from "lucide-react";
 
+import { useGetAuthMe, usePostAuthLogout } from "@/api/generated/authentication/authentication";
+import { ApiError } from "@/api/http-client";
+import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 type NavigationItem = {
   label: string;
-  path: "/";
+  path: "/" | "/branches";
   icon: ComponentType<{ className?: string }>;
 };
 
@@ -15,10 +19,25 @@ const navigationGroups: Array<{ label: string; items: NavigationItem[] }> = [
     label: "General",
     items: [{ label: "Inicio", path: "/", icon: House }],
   },
+  {
+    label: "Gestión",
+    items: [{ label: "Sucursales", path: "/branches", icon: Store }],
+  },
 ];
 
 export function AppShell() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const isLoginPage = pathname === "/login";
+  const currentUserQuery = useGetAuthMe<ApiError>({
+    swr: { enabled: !isLoginPage, shouldRetryOnError: false },
+  });
+  const logout = usePostAuthLogout();
+  const currentUser =
+    currentUserQuery.data?.status === 200 ? currentUserQuery.data.data.data : undefined;
+  const isUnauthenticated =
+    currentUserQuery.error?.status === 401 ||
+    (currentUserQuery.data !== undefined && currentUserQuery.data.status !== 200);
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
 
@@ -32,6 +51,36 @@ export function AppShell() {
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [isNavigationOpen]);
+
+  if (isLoginPage) return <Outlet />;
+  if (isUnauthenticated) return <Navigate to="/login" replace />;
+  if (currentUserQuery.isLoading) {
+    return (
+      <main className="flex min-h-svh items-center justify-center gap-2 text-sm text-muted-foreground">
+        <Spinner />
+        Cargando sesión…
+      </main>
+    );
+  }
+  if (!currentUser) {
+    return (
+      <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="font-medium">No pudimos validar la sesión.</p>
+        <Button variant="outline" onClick={() => void currentUserQuery.mutate()}>
+          Intentar de nuevo
+        </Button>
+      </main>
+    );
+  }
+
+  async function handleLogout() {
+    try {
+      await logout.trigger();
+    } finally {
+      await currentUserQuery.mutate(undefined, { revalidate: false });
+      void navigate({ to: "/login", replace: true });
+    }
+  }
 
   const visibleItems = navigationGroups.flatMap((group) => group.items);
 
@@ -129,6 +178,21 @@ export function AppShell() {
             </Button>
             <p className="text-sm text-muted-foreground sm:text-base">NorthPost</p>
           </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden text-sm font-medium sm:inline">
+              {currentUser.firstName} {currentUser.lastName}
+            </span>
+            <Button
+              variant="ghost"
+              size="lg"
+              disabled={logout.isMutating}
+              onClick={() => void handleLogout()}
+            >
+              <LogOut data-icon="inline-start" />
+              Cerrar sesión
+            </Button>
+          </div>
         </header>
 
         <Outlet />
@@ -190,8 +254,4 @@ function SidebarContent({
       </nav>
     </div>
   );
-}
-
-function AppLogo({ className }: { className?: string }) {
-  return <img src="/favicon.svg" alt="" aria-hidden="true" className={className} />;
 }

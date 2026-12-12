@@ -14,6 +14,8 @@ export type Session = {
   userName: string;
   expiresAt: Date;
   lastUsedAt: Date | null;
+  /** Whether its cookie outlives the browser. */
+  persistent: boolean;
 };
 
 export function sessionExpiry(now: Date) {
