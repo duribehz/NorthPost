@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import type { DateRange } from "react-day-picker";
-import { es } from "react-day-picker/locale";
 import {
-  CalendarIcon,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -31,7 +28,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,7 +44,6 @@ import {
 } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -68,13 +63,14 @@ import {
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { DeleteOrderDialog } from "./delete-order-dialog";
+import { DeliveryRangePicker } from "./delivery-range-picker";
 import {
   ORDER_STATUSES,
   ORDER_STATUS_PLURALS,
   PAYMENT_STATUSES,
   PAYMENT_STATUS_LABELS,
 } from "./labels";
-import { deliveryRange, fromDayString, toDayString, type OrdersSearch } from "./orders-search";
+import { deliveryRange, type OrdersSearch } from "./orders-search";
 import { OrderStatusBadge, PaymentStatusBadge } from "./status-badge";
 
 const route = getRouteApi("/orders/");
@@ -85,7 +81,6 @@ const dayFormatter = new Intl.DateTimeFormat("es-MX", {
   year: "numeric",
 });
 const timeFormatter = new Intl.DateTimeFormat("es-MX", { timeStyle: "short", hour12: false });
-const shortDayFormatter = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short" });
 
 export function OrdersPage() {
   const search = route.useSearch();
@@ -550,55 +545,6 @@ function SearchInput({ value, onSearch }: { value: string; onSearch: (value: str
         aria-label="Buscar pedidos"
       />
     </InputGroup>
-  );
-}
-
-function DeliveryRangePicker({
-  from,
-  to,
-  onChange,
-}: {
-  from?: string;
-  to?: string;
-  onChange: (from?: string, to?: string) => void;
-}) {
-  const selected: DateRange | undefined = from
-    ? { from: fromDayString(from), to: to ? fromDayString(to) : undefined }
-    : undefined;
-  const label = selected?.from
-    ? selected.to && toDayString(selected.to) !== from
-      ? `${shortDayFormatter.format(selected.from)} – ${shortDayFormatter.format(selected.to)}`
-      : shortDayFormatter.format(selected.from)
-    : "Fecha de entrega";
-
-  return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            className="h-9 w-full justify-start bg-background font-normal data-[empty=true]:text-muted-foreground sm:w-52"
-            data-empty={!from}
-          />
-        }
-      >
-        <CalendarIcon data-icon="inline-start" />
-        {label}
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="range"
-          locale={es}
-          selected={selected}
-          defaultMonth={selected?.from}
-          onSelect={(range) => {
-            const start = range?.from ? toDayString(range.from) : undefined;
-            const end = range?.to ? toDayString(range.to) : start;
-            onChange(start, end);
-          }}
-        />
-      </PopoverContent>
-    </Popover>
   );
 }
 

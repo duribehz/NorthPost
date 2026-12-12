@@ -29,6 +29,8 @@ describe("canAccess", () => {
     ["DELETE", "/v1/users/1"],
     ["GET", "/v1/ordersx"],
     ["DELETE", "/v1/orders/1"],
+    ["GET", "/v1/dashboard/summary"],
+    ["GET", "/v1/dashboard/production"],
   ])("a seller may not %s %s", (method, path) => {
     expect(canAccess("seller", method, path)).toBe(false);
   });

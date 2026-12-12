@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "./labels";
 
-const ORDER_STATUS_COLORS: Record<OrderSummaryStatus, string> = {
+/** El color de cada estado: el mismo en las etiquetas y en el dashboard. */
+export const ORDER_STATUS_COLORS: Record<OrderSummaryStatus, string> = {
   captured: "bg-blue-700 dark:bg-blue-600",
   in_preparation: "bg-violet-700 dark:bg-violet-600",
   delivered: "bg-zinc-900 dark:bg-zinc-700",
