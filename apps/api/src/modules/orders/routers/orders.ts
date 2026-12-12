@@ -17,6 +17,7 @@ import { getOrderUseCase } from "../usecases/get-order.js";
 import { ListOrdersQuery, listOrdersUseCase } from "../usecases/list-orders.js";
 import {
   OrderDetailResponse,
+  OrderPageMeta,
   OrderSummaryResponse,
   toOrderDetailResponse,
   toOrderSummaryResponse,
@@ -52,21 +53,33 @@ ordersRouter.openapi(
     path: "/",
     operationId: "getOrders",
     tags: ["Orders"],
-    summary: "List orders, newest first",
+    summary: "List a page of orders, newest first",
     request: { query: ListOrdersQuery },
     responses: {
       200: {
         description: "Orders",
         content: {
-          "application/json": { schema: z.object({ data: z.array(OrderSummaryResponse) }) },
+          "application/json": {
+            schema: z.object({ data: z.array(OrderSummaryResponse), meta: OrderPageMeta }),
+          },
         },
       },
       400: { description: "Invalid filters", content: ErrorBody },
     },
   }),
   async (ctx) => {
-    const orders = await listOrdersUseCase(ctx.req.valid("query"), orderDeps(ctx.get("db")));
-    return ctx.json({ data: orders.map(toOrderSummaryResponse) }, 200);
+    const query = ctx.req.valid("query");
+    const { orders, total, statusCounts } = await listOrdersUseCase(
+      query,
+      orderDeps(ctx.get("db")),
+    );
+    return ctx.json(
+      {
+        data: orders.map(toOrderSummaryResponse),
+        meta: { page: query.page, pageSize: query.pageSize, total, statusCounts },
+      },
+      200,
+    );
   },
 );
 

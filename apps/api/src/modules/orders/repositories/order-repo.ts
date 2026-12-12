@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Err, Ok, type Result } from "oxide.ts";
 
@@ -28,6 +41,7 @@ import {
   type EmptyOrderError,
   type InvalidOrderAmountError,
   type OrderDetail,
+  ORDER_STATUSES,
   type OrderStatus,
   type OrderSummary,
   type PricedLine,
@@ -43,6 +57,8 @@ import type {
   NewPayment,
   OrderChanges,
   OrderFilters,
+  OrderPage,
+  OrderPageRequest,
   OrderRepo,
   UpdateOrderError,
 } from "../interfaces/order-repo.js";
@@ -57,6 +73,13 @@ const paidSoFar =
 
 const summaryColumns = {
   id: orders.id,
+  customer: {
+    name: orders.customerName,
+    phone: orders.customerPhone,
+    email: orders.customerEmail,
+    address: orders.customerAddress,
+  },
+  notes: orders.notes,
   status: orders.status,
   paymentStatus: orders.paymentStatus,
   subtotal: orders.subtotal,
@@ -83,18 +106,30 @@ const summaryColumns = {
 export class DrizzleOrderRepo implements OrderRepo {
   constructor(private readonly conn: Executor) {}
 
-  async findAll(filters: OrderFilters) {
-    const conditions: SQL[] = [];
-    if (filters.branchId) conditions.push(eq(orders.branchId, filters.branchId));
-    if (filters.status) conditions.push(eq(orders.status, filters.status));
-    if (filters.paymentStatus) conditions.push(eq(orders.paymentStatus, filters.paymentStatus));
-    if (filters.deliveryFrom) conditions.push(gte(orders.deliveryDate, filters.deliveryFrom));
-    if (filters.deliveryTo) conditions.push(lte(orders.deliveryDate, filters.deliveryTo));
+  async findPage(filters: OrderFilters, { page, pageSize }: OrderPageRequest): Promise<OrderPage> {
+    const shared = sharedConditions(filters);
+    const matching = and(...shared, ...(filters.status ? [eq(orders.status, filters.status)] : []));
 
-    const rows = await selectSummaries(this.conn)
-      .where(and(...conditions))
-      .orderBy(desc(orders.createdAt), desc(orders.id));
-    return rows.map(toSummary);
+    const [rows, [{ total } = { total: 0 }], byStatus] = await Promise.all([
+      selectSummaries(this.conn)
+        .where(matching)
+        .orderBy(desc(orders.createdAt), desc(orders.id))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      this.conn.select({ total: count() }).from(orders).where(matching),
+      this.conn
+        .select({ status: orders.status, count: count() })
+        .from(orders)
+        .where(and(...shared))
+        .groupBy(orders.status),
+    ]);
+
+    const statusCounts = Object.fromEntries(ORDER_STATUSES.map((status) => [status, 0])) as Record<
+      OrderStatus,
+      number
+    >;
+    for (const row of byStatus) statusCounts[row.status] = row.count;
+    return { orders: rows.map(toSummary), total, statusCounts };
   }
 
   findById(id: string) {
@@ -121,6 +156,11 @@ export class DrizzleOrderRepo implements OrderRepo {
       const [created] = await tx
         .insert(orders)
         .values({
+          customerName: order.customer.name,
+          customerPhone: order.customer.phone,
+          customerEmail: order.customer.email,
+          customerAddress: order.customer.address,
+          notes: order.notes,
           branchId: order.branchId,
           takenBy: order.takenBy,
           deliveryDate: order.deliveryDate,
@@ -181,6 +221,11 @@ export class DrizzleOrderRepo implements OrderRepo {
       await tx
         .update(orders)
         .set({
+          customerName: changes.customer?.name,
+          customerPhone: changes.customer?.phone,
+          customerEmail: changes.customer?.email,
+          customerAddress: changes.customer?.address,
+          notes: changes.notes,
           branchId: changes.branchId,
           takenBy: changes.takenBy,
           deliveryDate: changes.deliveryDate,
@@ -266,6 +311,37 @@ export class DrizzleOrderRepo implements OrderRepo {
       return Ok(detail);
     });
   }
+}
+
+/** Every filter but the status, which the status counts leave out. */
+function sharedConditions(filters: OrderFilters): SQL[] {
+  const conditions: SQL[] = [];
+  const search = filters.search?.trim();
+  if (search) {
+    const pattern = `%${escapeLike(search)}%`;
+    const matches: SQL[] = [
+      ilike(orders.customerName, pattern),
+      ilike(orders.customerPhone, pattern),
+    ];
+    // "5512345678" also finds "55 1234 5678".
+    const digits = search.replace(/\D/g, "");
+    if (digits) {
+      matches.push(
+        sql`regexp_replace(coalesce(${orders.customerPhone}, ''), '[^0-9]', '', 'g') like ${`%${digits}%`}`,
+      );
+    }
+    conditions.push(or(...matches)!);
+  }
+  if (filters.branchId) conditions.push(eq(orders.branchId, filters.branchId));
+  if (filters.paymentStatus) conditions.push(eq(orders.paymentStatus, filters.paymentStatus));
+  if (filters.deliveryFrom) conditions.push(gte(orders.deliveryDate, filters.deliveryFrom));
+  if (filters.deliveryTo) conditions.push(lte(orders.deliveryDate, filters.deliveryTo));
+  return conditions;
+}
+
+/** Searches for the text as typed: % and _ are not wildcards. */
+function escapeLike(text: string) {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 function selectSummaries(conn: Executor) {

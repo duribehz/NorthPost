@@ -13,9 +13,19 @@ const Person = z
   .object({ id: z.uuid(), firstName: z.string(), lastName: z.string(), userName: z.string() })
   .openapi("OrderPerson");
 const Branch = z.object({ id: z.uuid(), name: z.string() }).openapi("OrderBranch");
+const Customer = z
+  .object({
+    name: z.string(),
+    phone: z.string().nullable(),
+    email: z.string().nullable(),
+    address: z.string().nullable(),
+  })
+  .openapi("OrderCustomer");
 
 const orderSummaryShape = {
   id: z.uuid(),
+  customer: Customer,
+  notes: z.string().nullable(),
   branch: Branch,
   status: z.enum(ORDER_STATUSES),
   paymentStatus: z.enum(ORDER_PAYMENT_STATUSES),
@@ -31,6 +41,21 @@ const orderSummaryShape = {
 };
 
 export const OrderSummaryResponse = z.object(orderSummaryShape).openapi("OrderSummary");
+
+export const OrderPageMeta = z
+  .object({
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int().describe("Orders that match every filter."),
+    statusCounts: z
+      .object({
+        captured: z.number().int(),
+        in_preparation: z.number().int(),
+        delivered: z.number().int(),
+      } satisfies Record<(typeof ORDER_STATUSES)[number], unknown>)
+      .describe("Orders that match every filter but the status, by status."),
+  })
+  .openapi("OrderPageMeta");
 
 const OrderLineResponse = z
   .object({
@@ -62,6 +87,8 @@ export const OrderDetailResponse = z
 export function toOrderSummaryResponse(order: OrderSummary) {
   return {
     id: order.id,
+    customer: order.customer,
+    notes: order.notes,
     branch: order.branch,
     status: order.status,
     paymentStatus: order.paymentStatus,

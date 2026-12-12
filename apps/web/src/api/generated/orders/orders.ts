@@ -101,7 +101,7 @@ export const getGetOrdersUrl = (params?: GetOrdersParams) => {
 };
 
 /**
- * @summary List orders, newest first
+ * @summary List a page of orders, newest first
  */
 export const getOrders = async (
   params?: GetOrdersParams,
@@ -119,7 +119,7 @@ export const getGetOrdersKey = (params?: GetOrdersParams) =>
 export type GetOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof getOrders>>>;
 
 /**
- * @summary List orders, newest first
+ * @summary List a page of orders, newest first
  */
 export const useGetOrders = <TError = ApiError>(
   params?: GetOrdersParams,

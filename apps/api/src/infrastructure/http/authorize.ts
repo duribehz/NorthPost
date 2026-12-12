@@ -5,9 +5,12 @@ import type { State } from "./state.js";
 
 type Rule = { prefix: string; methods: "any" | readonly string[] };
 
+/** Only admins delete an order (its payments a seller can still correct). */
+const DELETE_ORDER = /^\/v1\/orders\/[^/]+$/;
+
 /**
- * What a seller may reach: their session, everything about orders, and reading the branches,
- * dishes and users an order needs. Admins and the super admin reach everything.
+ * What a seller may reach: their session, everything about orders but deleting them, and reading
+ * the branches, dishes and users an order needs. Admins and the super admin reach everything.
  */
 const SELLER_RULES: readonly Rule[] = [
   { prefix: "/v1/auth", methods: "any" },
@@ -19,6 +22,7 @@ const SELLER_RULES: readonly Rule[] = [
 
 export function canAccess(role: UserRole, method: string, path: string) {
   if (role !== "seller") return true;
+  if (method.toUpperCase() === "DELETE" && DELETE_ORDER.test(path)) return false;
   return SELLER_RULES.some(
     (rule) =>
       (path === rule.prefix || path.startsWith(`${rule.prefix}/`)) &&

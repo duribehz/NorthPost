@@ -21,9 +21,22 @@ import type {
   PaymentNotFoundError,
   RequestedLine,
   TotalBelowPaidError,
+  Customer,
 } from "../entities/order.js";
 
+export type OrderPageRequest = { page: number; pageSize: number };
+
+export type OrderPage = {
+  orders: OrderSummary[];
+  /** Orders that match every filter. */
+  total: number;
+  /** Orders that match every filter but the status, by status. */
+  statusCounts: Record<OrderStatus, number>;
+};
+
 export type OrderFilters = {
+  /** Part of the customer's name or phone. */
+  search?: string;
   branchId?: string;
   status?: OrderStatus;
   paymentStatus?: OrderPaymentStatus;
@@ -36,6 +49,8 @@ export type OrderFilters = {
 export type NewPayment = { method: PaymentMethod; amount: number };
 
 export type NewOrder = {
+  customer: Customer;
+  notes: string | null;
   branchId: string;
   takenBy: string;
   deliveryDate: Date;
@@ -45,7 +60,9 @@ export type NewOrder = {
 };
 
 /** Changes to an order; `items`, when given, replaces all of its lines. */
-export type OrderChanges = Partial<Omit<NewOrder, "payments">>;
+export type OrderChanges = Partial<Omit<NewOrder, "payments" | "customer">> & {
+  customer?: Partial<Customer>;
+};
 
 type LinesError =
   | EmptyOrderError
@@ -87,7 +104,8 @@ export type DeleteOrderError = OrderNotFoundError | OrderDeliveredError;
  */
 export interface OrderRepo {
   /** Orders matching `filters`, newest first. */
-  findAll(filters: OrderFilters): Promise<OrderSummary[]>;
+  /** A page of the orders that match, newest first, with how many match in each status. */
+  findPage(filters: OrderFilters, page: OrderPageRequest): Promise<OrderPage>;
   findById(id: string): Promise<OrderDetail | undefined>;
   /** Stores an order priced at its items' current prices, with any payments made up front. */
   create(order: NewOrder): Promise<Result<OrderDetail, CreateOrderError>>;

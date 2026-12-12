@@ -23,6 +23,7 @@ import type {
   NewPayment,
   OrderChanges,
   OrderFilters,
+  OrderPageRequest,
   OrderRepo,
   UpdateOrderError,
 } from "../interfaces/order-repo.js";
@@ -39,6 +40,8 @@ const person = { id: ids.user, firstName: "Ana", lastName: "López", userName: "
 
 const order: OrderDetail = {
   id: ids.order,
+  customer: { name: "María González", phone: "55 1234 5678", email: null, address: null },
+  notes: null,
   branch: { id: ids.branch, name: "Centro" },
   status: "captured",
   paymentStatus: "pending_balance",
@@ -81,7 +84,11 @@ const { items: _items, payments: _payments, ...summaryJson } = orderJson;
 
 // Only the Drizzle repo is replaced: these tests cover validation and how errors map to HTTP.
 const orderRepo = {
-  findAll: mock(async (_filters: OrderFilters) => [order]),
+  findPage: mock(async (_filters: OrderFilters, _page: OrderPageRequest) => ({
+    orders: [order],
+    total: 1,
+    statusCounts: { captured: 1, in_preparation: 0, delivered: 0 },
+  })),
   findById: mock(async (id: string) => (id === ids.order ? order : undefined)),
   create: mock(async (_order: NewOrder): Promise<Result<OrderDetail, CreateOrderError>> =>
     Ok(order),
@@ -139,26 +146,63 @@ function send(path: string, method: string, body: unknown) {
 }
 
 const newOrder = {
+  customer: { name: " María González " },
   branchId: ids.branch,
   deliveryDate: "2026-12-20T12:00:00-06:00",
   items: [{ itemId: ids.item, quantity: 2 }],
 };
 
 describe("order routes", () => {
-  test("lists orders and passes the filters on", async () => {
+  test("lists the first page of orders, with the status counts", async () => {
+    const response = await createTestApp().request("/v1/orders");
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      data: [summaryJson],
+      meta: {
+        page: 1,
+        pageSize: 10,
+        total: 1,
+        statusCounts: { captured: 1, in_preparation: 0, delivered: 0 },
+      },
+    });
+    expect(orderRepo.findPage).toHaveBeenLastCalledWith(
+      {
+        search: undefined,
+        branchId: undefined,
+        status: undefined,
+        paymentStatus: undefined,
+        deliveryFrom: undefined,
+        deliveryTo: undefined,
+      },
+      { page: 1, pageSize: 10 },
+    );
+  });
+
+  test("passes the search, filters and page on", async () => {
     const response = await createTestApp().request(
-      `/v1/orders?branchId=${ids.branch}&status=captured&paymentStatus=paid&deliveryFrom=2026-12-01T00:00:00Z`,
+      `/v1/orders?search=%20mar%C3%ADa%20&page=3&pageSize=25&branchId=${ids.branch}&status=captured&paymentStatus=no_advance&deliveryFrom=2026-12-01T00:00:00Z`,
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ data: [summaryJson] });
-    expect(orderRepo.findAll).toHaveBeenLastCalledWith({
-      branchId: ids.branch,
-      status: "captured",
-      paymentStatus: "paid",
-      deliveryFrom: new Date("2026-12-01T00:00:00Z"),
-      deliveryTo: undefined,
-    });
+    expect(orderRepo.findPage).toHaveBeenLastCalledWith(
+      {
+        search: "maría",
+        branchId: ids.branch,
+        status: "captured",
+        paymentStatus: "no_advance",
+        deliveryFrom: new Date("2026-12-01T00:00:00Z"),
+        deliveryTo: undefined,
+      },
+      { page: 3, pageSize: 25 },
+    );
+  });
+
+  test("rejects a page below 1 or a page size over 100", async () => {
+    for (const query of ["page=0", "pageSize=101", "page=uno"]) {
+      const response = await createTestApp().request(`/v1/orders?${query}`);
+      expect(response.status).toBe(400);
+    }
   });
 
   test("rejects an unknown status filter", async () => {
@@ -190,6 +234,8 @@ describe("order routes", () => {
     expect(await response.json()).toEqual({ data: orderJson });
     expect(orderRepo.create).toHaveBeenLastCalledWith({
       ...newOrder,
+      customer: { name: "María González", phone: null, email: null, address: null },
+      notes: null,
       takenBy: ids.user,
       deliveryDate: new Date("2026-12-20T18:00:00.000Z"),
       discount: 0,
@@ -197,7 +243,31 @@ describe("order routes", () => {
     });
   });
 
-  test("rejects orders without items, with zero quantities, bad dates or unknown methods", async () => {
+  test("stores the customer's optional details and the note, leaving blanks empty", async () => {
+    const response = await send("/v1/orders", "POST", {
+      ...newOrder,
+      customer: {
+        name: "María",
+        phone: " 55 1234 5678 ",
+        email: "maria@correo.com",
+        address: "   ",
+      },
+      notes: " Sin nuez ",
+    });
+
+    expect(response.status).toBe(201);
+    expect(orderRepo.create.mock.lastCall![0]).toMatchObject({
+      customer: {
+        name: "María",
+        phone: "55 1234 5678",
+        email: "maria@correo.com",
+        address: null,
+      },
+      notes: "Sin nuez",
+    });
+  });
+
+  test("rejects orders without a customer name, items, with zero quantities, bad dates or unknown methods", async () => {
     for (const body of [
       { ...newOrder, items: [] },
       { ...newOrder, items: [{ itemId: ids.item, quantity: 0 }] },
@@ -205,6 +275,9 @@ describe("order routes", () => {
       { ...newOrder, payments: [{ method: "bitcoin", amount: 100 }] },
       { ...newOrder, payments: [{ method: "cash", amount: 0 }] },
       { ...newOrder, discount: -1 },
+      { ...newOrder, customer: undefined },
+      { ...newOrder, customer: { name: "   " } },
+      { ...newOrder, customer: { name: "Ana", email: "no-es-correo" } },
     ]) {
       const response = await send("/v1/orders", "POST", body);
       expect(response.status).toBe(400);
@@ -226,7 +299,22 @@ describe("order routes", () => {
     expect(response.status).toBe(200);
     expect(orderRepo.update).toHaveBeenLastCalledWith(ids.order, {
       discount: 1000,
+      customer: undefined,
+      notes: undefined,
       deliveryDate: undefined,
+    });
+  });
+
+  test("edits the customer: fields left out stay, empty ones are cleared", async () => {
+    const response = await send(`/v1/orders/${ids.order}`, "PATCH", {
+      customer: { phone: "" },
+      notes: "Tocar dos veces",
+    });
+
+    expect(response.status).toBe(200);
+    expect(orderRepo.update.mock.lastCall![1]).toMatchObject({
+      customer: { name: undefined, phone: null, email: undefined, address: undefined },
+      notes: "Tocar dos veces",
     });
   });
 

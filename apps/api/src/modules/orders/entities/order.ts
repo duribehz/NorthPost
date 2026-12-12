@@ -3,7 +3,8 @@ import { Err, Ok, type Result } from "oxide.ts";
 export const ORDER_STATUSES = ["captured", "in_preparation", "delivered"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const ORDER_PAYMENT_STATUSES = ["pending_balance", "paid"] as const;
+/** Nothing paid yet, part of it paid, or all of it. */
+export const ORDER_PAYMENT_STATUSES = ["no_advance", "pending_balance", "paid"] as const;
 export type OrderPaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number];
 
 export const PAYMENT_METHODS = ["credit_card", "debit_card", "transfer", "cash"] as const;
@@ -11,10 +12,19 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export type Person = { id: string; firstName: string; lastName: string; userName: string };
 export type BranchRef = { id: string; name: string };
+/** Who the order is for. */
+export type Customer = {
+  name: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+};
 
 /** An order as listed: everything but its lines and payments. Money is in integer cents. */
 export type OrderSummary = {
   id: string;
+  customer: Customer;
+  notes: string | null;
   branch: BranchRef;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
@@ -211,7 +221,8 @@ export function orderTotals(
 }
 
 export function paymentStatusFor(total: number, paid: number): OrderPaymentStatus {
-  return paid >= total ? "paid" : "pending_balance";
+  if (paid >= total) return "paid";
+  return paid > 0 ? "pending_balance" : "no_advance";
 }
 
 /** Whether `amount` more can be paid on an order of `total` that has `paid` already. */

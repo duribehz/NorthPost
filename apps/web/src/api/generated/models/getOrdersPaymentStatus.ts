@@ -10,6 +10,7 @@ export type GetOrdersPaymentStatus =
   (typeof GetOrdersPaymentStatus)[keyof typeof GetOrdersPaymentStatus];
 
 export const GetOrdersPaymentStatus = {
+  no_advance: "no_advance",
   pending_balance: "pending_balance",
   paid: "paid",
 } as const;

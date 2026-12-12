@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { OrderBranch } from "./orderBranch";
+import type { OrderCustomer } from "./orderCustomer";
 import type { OrderDetailPaymentStatus } from "./orderDetailPaymentStatus";
 import type { OrderDetailStatus } from "./orderDetailStatus";
 import type { OrderLine } from "./orderLine";
@@ -14,6 +15,9 @@ import type { OrderPerson } from "./orderPerson";
 
 export interface OrderDetail {
   id: string;
+  customer: OrderCustomer;
+  /** @nullable */
+  notes: string | null;
   branch: OrderBranch;
   status: OrderDetailStatus;
   paymentStatus: OrderDetailPaymentStatus;

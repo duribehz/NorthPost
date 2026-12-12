@@ -19,8 +19,19 @@ export const PaymentRequest = z
   })
   .openapi("PaymentRequest");
 
+export const CustomerRequest = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    phone: z.string().trim().max(50).nullish(),
+    email: z.email().max(200).nullish(),
+    address: z.string().trim().max(500).nullish(),
+  })
+  .openapi("CustomerRequest");
+
 export const CreateOrderRequest = z
   .object({
+    customer: CustomerRequest,
+    notes: z.string().trim().max(2000).nullish(),
     branchId: z.uuid(),
     deliveryDate: z.iso.datetime({ offset: true }),
     discount: moneyCentsSchema.default(0),
@@ -42,5 +53,21 @@ export function createOrderUseCase(
   takenBy: string,
   deps: { orderRepo: OrderRepo },
 ): Promise<Result<OrderDetail, CreateOrderError>> {
-  return deps.orderRepo.create({ ...data, takenBy, deliveryDate: new Date(data.deliveryDate) });
+  return deps.orderRepo.create({
+    ...data,
+    customer: {
+      name: data.customer.name,
+      phone: blankToNull(data.customer.phone),
+      email: blankToNull(data.customer.email),
+      address: blankToNull(data.customer.address),
+    },
+    notes: blankToNull(data.notes),
+    takenBy,
+    deliveryDate: new Date(data.deliveryDate),
+  });
+}
+
+/** Optional text left empty is stored as nothing, not as an empty string. */
+export function blankToNull(value: string | null | undefined) {
+  return value ? value : null;
 }

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { routeTree } from "./routeTree.gen";
@@ -25,6 +26,7 @@ createRoot(rootElement).render(
   <StrictMode>
     <TooltipProvider>
       <RouterProvider router={router} />
+      <Toaster position="top-center" />
     </TooltipProvider>
   </StrictMode>,
 );

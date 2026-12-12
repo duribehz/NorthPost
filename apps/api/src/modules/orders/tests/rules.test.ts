@@ -57,7 +57,8 @@ describe("order rules", () => {
   });
 
   test("an order is paid once payments reach the total", () => {
-    expect(paymentStatusFor(10000, 0)).toBe("pending_balance");
+    expect(paymentStatusFor(10000, 0)).toBe("no_advance");
+    expect(paymentStatusFor(10000, 1)).toBe("pending_balance");
     expect(paymentStatusFor(10000, 9999)).toBe("pending_balance");
     expect(paymentStatusFor(10000, 10000)).toBe("paid");
     expect(paymentStatusFor(0, 0)).toBe("paid");

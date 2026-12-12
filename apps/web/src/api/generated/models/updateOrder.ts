@@ -6,8 +6,15 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { OrderLineRequest } from "./orderLineRequest";
+import type { UpdateOrderCustomer } from "./updateOrderCustomer";
 
 export interface UpdateOrder {
+  customer?: UpdateOrderCustomer;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  notes?: string | null;
   branchId?: string;
   takenBy?: string;
   deliveryDate?: string;

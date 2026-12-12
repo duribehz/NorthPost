@@ -9,6 +9,18 @@ import type { GetOrdersPaymentStatus } from "./getOrdersPaymentStatus";
 import type { GetOrdersStatus } from "./getOrdersStatus";
 
 export type GetOrdersParams = {
+  /**
+   * Part of the customer's name or phone; spaces in the phone don't matter.
+   * @maxLength 100
+   */
+  search?: string;
+  /** @minimum 1 */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  pageSize?: number;
   branchId?: string;
   status?: GetOrdersStatus;
   paymentStatus?: GetOrdersPaymentStatus;

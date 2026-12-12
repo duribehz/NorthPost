@@ -5,10 +5,17 @@
  * NorthPost API
  * OpenAPI spec version: 1.0.0
  */
+import type { CustomerRequest } from "./customerRequest";
 import type { OrderLineRequest } from "./orderLineRequest";
 import type { PaymentRequest } from "./paymentRequest";
 
 export interface CreateOrder {
+  customer: CustomerRequest;
+  /**
+   * @maxLength 2000
+   * @nullable
+   */
+  notes?: string | null;
   branchId: string;
   deliveryDate: string;
   /**
