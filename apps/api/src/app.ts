@@ -1,0 +1,24 @@
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { cors } from "hono/cors";
+
+import { errorHandler } from "./infrastructure/http/error-handler.js";
+import { configureOpenApi } from "./infrastructure/http/openapi.js";
+import type { State } from "./infrastructure/http/state.js";
+import { DB } from "./infrastructure/database/client.js";
+
+export const app = new OpenAPIHono<State>();
+
+app.use(
+  "*",
+  cors({
+    origin: process.env.WEB_ORIGIN ?? "http://localhost:5173",
+    credentials: true,
+  }),
+);
+app.use("*", async (context, next) => {
+  context.set("db", DB);
+  await next();
+});
+app.onError(errorHandler);
+
+configureOpenApi(app);
