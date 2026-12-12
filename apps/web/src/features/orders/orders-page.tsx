@@ -10,6 +10,7 @@ import {
   Ellipsis,
   Pencil,
   Plus,
+  ReceiptText,
   RefreshCw,
   Search,
   SearchX,
@@ -470,6 +471,12 @@ function OrderRow({
             >
               <Pencil />
               {order.status === "delivered" ? "Ver" : "Editar"}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={<Link to="/orders/$orderId/receipt" params={{ orderId: order.id }} />}
+            >
+              <ReceiptText />
+              Recibo
             </DropdownMenuItem>
             {isAdmin && order.status !== "delivered" && (
               <DropdownMenuItem variant="destructive" onClick={onDelete}>

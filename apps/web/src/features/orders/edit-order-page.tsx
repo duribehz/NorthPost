@@ -1,7 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Banknote, Check, CircleCheck, ClipboardX, RefreshCw, Trash2, X } from "lucide-react";
+import {
+  Banknote,
+  Check,
+  CircleCheck,
+  ClipboardX,
+  ReceiptText,
+  RefreshCw,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import { useGetAuthMe } from "@/api/generated/authentication/authentication";
 import { useGetBranches } from "@/api/generated/branches/branches";
@@ -290,6 +299,22 @@ function EditOrderForm({
             ))}
           </SelectContent>
         </Select>
+        {/* Con cambios sin guardar el recibo saldría con datos viejos, y al irse se perderían. */}
+        {hasChanges ? (
+          <Button type="button" variant="outline" className="h-9" disabled>
+            <ReceiptText data-icon="inline-start" />
+            Guarda para ver el recibo
+          </Button>
+        ) : (
+          <Link
+            to="/orders/$orderId/receipt"
+            params={{ orderId: order.id }}
+            className={cn(buttonVariants({ variant: "outline" }), "h-9")}
+          >
+            <ReceiptText data-icon="inline-start" />
+            Recibo
+          </Link>
+        )}
         {isAdmin && !isDelivered && (
           <Button
             type="button"
