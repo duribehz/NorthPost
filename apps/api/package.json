@@ -7,6 +7,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/infrastructure/database/migrate.ts",
     "db:bootstrap-user": "bun src/infrastructure/database/bootstrap-user.ts",
+    "db:seed-orders": "bun src/infrastructure/database/seed-orders.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "build": "bun run typecheck && bun build src/index.ts --outdir dist --target bun",
