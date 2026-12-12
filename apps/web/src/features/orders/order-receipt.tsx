@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useEffect, useState, type Ref } from "react";
 
 import type { OrderDetail } from "@/api/generated/models";
 import currucucuLogo from "@/assets/currucucu-logo.png";
@@ -7,6 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { formatQuantity } from "./order-math";
+import { orderUrl } from "./order-link";
 import { paymentLabel, receiptDay } from "./receipt";
 
 const timeFormatter = new Intl.DateTimeFormat("es-MX", { timeStyle: "short", hour12: false });
@@ -83,6 +84,8 @@ export function OrderReceipt({ order, ref }: { order: OrderDetail; ref?: Ref<HTM
       ))}
       <SummaryRow label="Saldo pendiente" value={formatMoney(order.balance)} />
 
+      <OrderQr orderId={order.id} />
+
       <p className="text-center text-xs text-muted-foreground">¡Gracias por tu pedido!</p>
     </div>
   );
@@ -111,6 +114,39 @@ function SummaryRow({
     >
       <span className={cn("flex-1", type === "default" && "text-muted-foreground")}>{label}</span>
       <span className="tabular-nums">{value}</span>
+    </div>
+  );
+}
+
+/** El QR que lleva al detalle del pedido, igual que el del correo. */
+function OrderQr({ orderId }: { orderId: string }) {
+  const [src, setSrc] = useState<string>();
+  useEffect(() => {
+    let current = true;
+    void import("qrcode")
+      .then((QRCode) =>
+        QRCode.toDataURL(orderUrl(orderId), {
+          errorCorrectionLevel: "M",
+          margin: 1,
+          width: 320,
+          color: { dark: "#09090b", light: "#ffffff" },
+        }),
+      )
+      .then((url) => current && setSrc(url))
+      // Sin QR el recibo dice todo lo demás: no se rompe por esto.
+      .catch(() => current && setSrc(undefined));
+    return () => {
+      current = false;
+    };
+  }, [orderId]);
+
+  if (!src) return null;
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <img src={src} alt="Código QR del pedido" className="size-32" />
+      <p className="text-center text-xs text-muted-foreground">
+        Muestra este código al recoger tu pedido
+      </p>
     </div>
   );
 }

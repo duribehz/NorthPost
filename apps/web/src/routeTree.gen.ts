@@ -17,6 +17,7 @@ import { Route as UsersRouteImport } from './routes/users'
 import { Route as OrdersIndexRouteImport } from './routes/orders/index'
 import { Route as OrdersOrderIdRouteImport } from './routes/orders/$orderId'
 import { Route as OrdersNewRouteImport } from './routes/orders/new'
+import { Route as OrdersScanRouteImport } from './routes/orders/scan'
 import { Route as OrdersOrderIdReceiptRouteImport } from './routes/orders/$orderId_.receipt'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const OrdersNewRoute = OrdersNewRouteImport.update({
   path: '/orders/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrdersScanRoute = OrdersScanRouteImport.update({
+  id: '/orders/scan',
+  path: '/orders/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrdersOrderIdReceiptRoute = OrdersOrderIdReceiptRouteImport.update({
   id: '/orders/$orderId_/receipt',
   path: '/orders/$orderId/receipt',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/users': typeof UsersRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/orders/new': typeof OrdersNewRoute
+  '/orders/scan': typeof OrdersScanRoute
   '/orders/': typeof OrdersIndexRoute
   '/orders/$orderId/receipt': typeof OrdersOrderIdReceiptRoute
 }
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/users': typeof UsersRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/orders/new': typeof OrdersNewRoute
+  '/orders/scan': typeof OrdersScanRoute
   '/orders': typeof OrdersIndexRoute
   '/orders/$orderId/receipt': typeof OrdersOrderIdReceiptRoute
 }
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/users': typeof UsersRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/orders/new': typeof OrdersNewRoute
+  '/orders/scan': typeof OrdersScanRoute
   '/orders/': typeof OrdersIndexRoute
   '/orders/$orderId_/receipt': typeof OrdersOrderIdReceiptRoute
 }
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/orders/$orderId'
     | '/orders/new'
+    | '/orders/scan'
     | '/orders/'
     | '/orders/$orderId/receipt'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/orders/$orderId'
     | '/orders/new'
+    | '/orders/scan'
     | '/orders'
     | '/orders/$orderId/receipt'
   id:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/orders/$orderId'
     | '/orders/new'
+    | '/orders/scan'
     | '/orders/'
     | '/orders/$orderId_/receipt'
   fileRoutesById: FileRoutesById
@@ -143,6 +155,7 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRoute
   OrdersOrderIdRoute: typeof OrdersOrderIdRoute
   OrdersNewRoute: typeof OrdersNewRoute
+  OrdersScanRoute: typeof OrdersScanRoute
   OrdersIndexRoute: typeof OrdersIndexRoute
   OrdersOrderIdReceiptRoute: typeof OrdersOrderIdReceiptRoute
 }
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orders/scan': {
+      id: '/orders/scan'
+      path: '/orders/scan'
+      fullPath: '/orders/scan'
+      preLoaderRoute: typeof OrdersScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/orders/$orderId_/receipt': {
       id: '/orders/$orderId_/receipt'
       path: '/orders/$orderId/receipt'
@@ -223,6 +243,7 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRoute,
   OrdersOrderIdRoute: OrdersOrderIdRoute,
   OrdersNewRoute: OrdersNewRoute,
+  OrdersScanRoute: OrdersScanRoute,
   OrdersIndexRoute: OrdersIndexRoute,
   OrdersOrderIdReceiptRoute: OrdersOrderIdReceiptRoute,
 }

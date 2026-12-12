@@ -12,6 +12,7 @@ import {
   Printer,
   ReceiptText,
   RefreshCw,
+  ScanQrCode,
   Search,
   SearchX,
   Trash2,
@@ -194,6 +195,13 @@ export function OrdersPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            to="/orders/scan"
+            className={cn(buttonVariants({ variant: "outline" }), "h-9 bg-background px-4")}
+          >
+            <ScanQrCode data-icon="inline-start" />
+            Escanear
+          </Link>
           <Button
             variant="outline"
             className="h-9 bg-background px-4"
@@ -494,7 +502,7 @@ function OrderRow({
             {order.branch.name}
           </span>
           {/* Sin la columna Artículos, van resumidos bajo el nombre. */}
-          <span className="truncate text-xs text-muted-foreground md:hidden">
+          <span className="text-xs whitespace-normal text-muted-foreground md:hidden">
             {order.items.map(itemLabel).join(", ")}
           </span>
         </div>
@@ -704,14 +712,11 @@ function PageButtons({
   );
 }
 
-const VISIBLE_ITEMS = 3;
-
-/** Los platillos del pedido; si son muchos, los primeros y cuántos faltan. */
+/** Todos los platillos del pedido, con sus kilos. */
 function OrderItems({ items }: { items: OrderListEntry["items"] }) {
-  const hidden = items.slice(VISIBLE_ITEMS);
   return (
     <ul className="flex flex-col gap-0.5 py-1 text-sm">
-      {items.slice(0, VISIBLE_ITEMS).map((item) => (
+      {items.map((item) => (
         <li key={item.itemId} className="flex gap-2">
           <span className="min-w-0 flex-1 whitespace-normal">{item.name}</span>
           <span className="shrink-0 font-medium tabular-nums">
@@ -719,11 +724,6 @@ function OrderItems({ items }: { items: OrderListEntry["items"] }) {
           </span>
         </li>
       ))}
-      {hidden.length > 0 && (
-        <li className="text-xs text-muted-foreground" title={hidden.map(itemLabel).join("\n")}>
-          +{hidden.length} más
-        </li>
-      )}
     </ul>
   );
 }

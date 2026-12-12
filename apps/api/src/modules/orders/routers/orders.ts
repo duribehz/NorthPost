@@ -5,6 +5,7 @@ import { errorSchema } from "@/infrastructure/http/contracts.js";
 import { errorResponse } from "@/infrastructure/http/error-response.js";
 import type { State } from "@/infrastructure/http/state.js";
 import { getMailer } from "@/infrastructure/email/mailer.js";
+import { orderLink, orderQrImage } from "../emails/order-qr.js";
 import { receiptImages } from "../emails/receipt-images.js";
 import { DrizzleOrderRepo } from "../repositories/order-repo.js";
 import { AddPaymentRequest, addPaymentUseCase } from "../usecases/add-payment.js";
@@ -348,6 +349,7 @@ function receiptEmailDeps() {
     mailer: getMailer(),
     images: receiptImages,
     timeZone: process.env.APP_TIME_ZONE?.trim() || "America/Mexico_City",
+    orderQr: (orderId: string) => orderQrImage(orderLink(orderId)),
   };
 }
 

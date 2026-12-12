@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { Err, Ok, type Result } from "oxide.ts";
 
-import type { Mailer, SendEmailError } from "@/infrastructure/email/mailer.js";
+import type { InlineImage, Mailer, SendEmailError } from "@/infrastructure/email/mailer.js";
 import { renderReceiptEmail } from "../emails/receipt-email.js";
 import type { receiptImages } from "../emails/receipt-images.js";
 import { OrderNotFoundError, type OrderDetail } from "../entities/order.js";
@@ -37,6 +37,8 @@ export type ReceiptEmailDeps = {
   mailer: Mailer;
   images: typeof receiptImages;
   timeZone: string;
+  /** The QR that opens the order in the app; without it the receipt goes without QR. */
+  orderQr?: (orderId: string) => Promise<InlineImage>;
 };
 
 /** Builds the receipt from the order as it is and emails it to `to`. */
@@ -46,12 +48,19 @@ export async function emailReceipt(
   deps: ReceiptEmailDeps,
   idempotencyKey?: string,
 ): Promise<Result<{ to: string }, SendEmailError>> {
-  const email = renderReceiptEmail(order, { timeZone: deps.timeZone });
-  // Without the logos the receipt still says everything it has to: send it anyway.
-  const inlineImages = await deps.images().catch((error: unknown) => {
-    console.error("Could not read the receipt email images", error);
-    return [];
-  });
+  // Without the logos or the QR the receipt still says everything it has to: send it anyway.
+  const [logos, qr] = await Promise.all([
+    deps.images().catch((error: unknown) => {
+      console.error("Could not read the receipt email images", error);
+      return [];
+    }),
+    deps.orderQr?.(order.id).catch((error: unknown) => {
+      console.error("Could not draw the order QR", error);
+      return undefined;
+    }),
+  ]);
+  const inlineImages = qr ? [...logos, qr] : logos;
+  const email = renderReceiptEmail(order, { timeZone: deps.timeZone, withQr: Boolean(qr) });
   const sent = await deps.mailer.send({ to, ...email, inlineImages, idempotencyKey });
   return sent.isErr() ? Err(sent.unwrapErr()) : Ok({ to });
 }

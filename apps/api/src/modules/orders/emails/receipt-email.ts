@@ -4,6 +4,7 @@ import type { OrderDetail } from "../entities/order.js";
 export const RECEIPT_IMAGES = {
   brandLogo: "currucucu-logo",
   appMark: "northpost-mark",
+  orderQr: "order-qr",
 } as const;
 
 // The receipt's colors (web theme, light mode) written out: email clients don't read CSS variables.
@@ -48,7 +49,14 @@ function formatters(timeZone: string) {
  * The receipt as an email: the same content and look as the web receipt (Figma "08 · Recibo"),
  * built with tables and inline styles, plus a plain-text version for clients without HTML.
  */
-export function renderReceiptEmail(order: OrderDetail, options: { timeZone: string }) {
+export function renderReceiptEmail(
+  order: OrderDetail,
+  options: {
+    timeZone: string;
+    /** Whether the order's QR image goes with the email: without it there is no QR block. */
+    withQr?: boolean;
+  },
+) {
   const f = formatters(options.timeZone);
   const e = escapeHtml;
   const deliveryDay = f.day(order.deliveryDate);
@@ -119,6 +127,12 @@ ${order.discount > 0 ? row("Descuento", `−${f.money(order.discount)}`) : ""}
 ${row("Total", f.money(order.total), "total")}
 ${payments.map((payment) => row(payment.label, payment.amount, "muted")).join("")}
 ${row("Saldo pendiente", f.money(order.balance))}
+${
+  options.withQr
+    ? `<tr><td align="center" style="padding-top:20px"><img src="cid:${RECEIPT_IMAGES.orderQr}" width="128" height="128" alt="Código QR del pedido" style="display:block;border:0;width:128px;height:128px"></td></tr>
+<tr><td align="center" style="padding-top:6px;font-size:12px;line-height:16px;color:${COLORS.muted}">Muestra este código al recoger tu pedido</td></tr>`
+    : ""
+}
 <tr><td align="center" style="padding-top:16px;font-size:12px;line-height:16px;color:${COLORS.muted}">¡Gracias por tu pedido!</td></tr>
 </table>
 </td></tr>
