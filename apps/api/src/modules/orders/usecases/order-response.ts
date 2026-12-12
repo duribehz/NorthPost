@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { moneyCentsSchema } from "@/infrastructure/http/contracts.js";
+import { moneyCentsSchema, storedQuantitySchema } from "@/infrastructure/http/contracts.js";
 import {
   ORDER_PAYMENT_STATUSES,
   ORDER_STATUSES,
@@ -18,7 +18,6 @@ const Customer = z
     name: z.string(),
     phone: z.string().nullable(),
     email: z.string().nullable(),
-    address: z.string().nullable(),
   })
   .openapi("OrderCustomer");
 
@@ -61,8 +60,10 @@ const OrderLineResponse = z
   .object({
     id: z.uuid(),
     item: z.object({ id: z.uuid(), name: z.string() }),
-    quantity: z.number().int().positive(),
-    unitPrice: moneyCentsSchema.describe("The item's price when it was added to the order."),
+    quantity: storedQuantitySchema.describe("Kilos in thousandths: 2500 = 2.5 kg."),
+    unitPrice: moneyCentsSchema.describe(
+      "The item's price per kilo when it was added to the order.",
+    ),
     total: moneyCentsSchema,
   })
   .openapi("OrderLine");

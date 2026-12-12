@@ -153,7 +153,7 @@ function ItemForm({
             aria-invalid={error?.field === "price" ? true : undefined}
             aria-describedby="item-price-help"
           />
-          <FieldDescription id="item-price-help">Precio por pieza, en pesos.</FieldDescription>
+          <FieldDescription id="item-price-help">Precio por kilo, en pesos.</FieldDescription>
         </Field>
         {error && (
           <Alert variant="destructive">

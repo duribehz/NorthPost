@@ -66,7 +66,7 @@ export function MenuPage() {
           </Breadcrumb>
           <h1 className="text-2xl font-semibold tracking-[-0.5px]">Menú</h1>
           <p className="text-sm text-muted-foreground">
-            Platillos disponibles para la temporada y su precio por pieza.
+            Platillos disponibles para la temporada y su precio por kilo.
           </p>
         </div>
         <Button size="lg" className="h-9 px-4" onClick={openCreate}>
@@ -117,7 +117,7 @@ export function MenuPage() {
                   Platillo
                 </TableHead>
                 <TableHead className="h-10 w-32 px-3 text-right font-medium text-muted-foreground">
-                  Precio
+                  Precio por kilo
                 </TableHead>
                 <TableHead className="h-10 w-14 px-3">
                   <span className="sr-only">Acciones</span>

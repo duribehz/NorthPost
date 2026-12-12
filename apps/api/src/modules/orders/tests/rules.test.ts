@@ -8,6 +8,7 @@ import {
   checkTotalCoversPaid,
   orderTotals,
   paymentStatusFor,
+  lineTotal,
   priceLines,
 } from "../entities/order.js";
 
@@ -31,8 +32,8 @@ describe("order rules", () => {
     const prices: Record<string, number> = { [cake]: 45000, [flan]: 12000 };
     const priced = priceLines(
       [
-        { itemId: cake, quantity: 2 },
-        { itemId: flan, quantity: 3 },
+        { itemId: cake, quantity: 2000 },
+        { itemId: flan, quantity: 3000 },
       ],
       (id) => prices[id]!,
     ).unwrap();
@@ -41,8 +42,18 @@ describe("order rules", () => {
     expect(priced.lines.map((line) => line.total)).toEqual([90000, 36000]);
   });
 
+  test("prices fractions of a kilo, rounded to the cent", () => {
+    expect(lineTotal(2500, 113500)).toBe(283750);
+    expect(lineTotal(500, 113500)).toBe(56750);
+    expect(lineTotal(333, 100)).toBe(33);
+    expect(lineTotal(335, 100)).toBe(34);
+  });
+
   test("refuses amounts too big to store", () => {
-    const result = priceLines([{ itemId: cake, quantity: 1000 }], () => Number.MAX_SAFE_INTEGER);
+    const result = priceLines(
+      [{ itemId: cake, quantity: 2_000_000 }],
+      () => Number.MAX_SAFE_INTEGER,
+    );
     expect(result.unwrapErr().code).toBe("INVALID_ORDER_AMOUNT");
   });
 

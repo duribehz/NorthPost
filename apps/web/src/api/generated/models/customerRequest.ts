@@ -22,9 +22,4 @@ export interface CustomerRequest {
    * @nullable
    */
   email?: string | null;
-  /**
-   * @maxLength 500
-   * @nullable
-   */
-  address?: string | null;
 }

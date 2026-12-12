@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
-import { deliveryInstant, discountCents, parseQuantity, subtotalOf } from "./order-math";
+import {
+  deliveryInstant,
+  discountCents,
+  formatQuantity,
+  lineTotal,
+  parseQuantity,
+  subtotalOf,
+} from "./order-math";
 
 const lines = [
-  { itemId: "a", name: "Pavo", unitPrice: 185000, quantity: 2 },
-  { itemId: "b", name: "Pierna", unitPrice: 105000, quantity: 1 },
+  { itemId: "a", name: "Pavo", unitPrice: 185000, quantity: 2000 },
+  { itemId: "b", name: "Pierna", unitPrice: 105000, quantity: 1000 },
 ];
 
 test("subtotal suma precio por cantidad", () => {
@@ -41,10 +48,24 @@ describe("discountCents", () => {
 });
 
 test("cantidad entre 1 y 99,999", () => {
-  expect(parseQuantity("3")).toBe(3);
+  expect(parseQuantity("3")).toBe(3000);
+  expect(parseQuantity("2.5")).toBe(2500);
+  expect(parseQuantity("2,5")).toBe(2500);
+  expect(parseQuantity("0.75")).toBe(750);
+  expect(parseQuantity("1.")).toBe(1000);
+  expect(parseQuantity("0.001")).toBe(1);
   expect(parseQuantity("0")).toBeNull();
-  expect(parseQuantity("1.5")).toBeNull();
+  expect(parseQuantity("0.0001")).toBeNull();
+  expect(parseQuantity("abc")).toBeNull();
   expect(parseQuantity("100000")).toBeNull();
+});
+
+test("las líneas se cobran por kilo y se redondean al centavo", () => {
+  expect(lineTotal(2500, 113500)).toBe(283750);
+  expect(lineTotal(333, 100)).toBe(33);
+  expect(formatQuantity(2500)).toBe("2.5");
+  expect(formatQuantity(750)).toBe("0.75");
+  expect(formatQuantity(3000)).toBe("3");
 });
 
 test("une fecha y hora locales", () => {

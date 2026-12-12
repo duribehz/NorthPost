@@ -10,10 +10,13 @@ import type { OrderLineItem } from "./orderLineItem";
 export interface OrderLine {
   id: string;
   item: OrderLineItem;
-  /** @exclusiveMinimum 0 */
+  /**
+   * Kilos in thousandths: 2500 = 2.5 kg.
+   * @minimum 0
+   */
   quantity: number;
   /**
-   * The item's price when it was added to the order.
+   * The item's price per kilo when it was added to the order.
    * @minimum 0
    */
   unitPrice: number;

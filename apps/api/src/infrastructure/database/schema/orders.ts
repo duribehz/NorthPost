@@ -21,7 +21,6 @@ export const orders = pgTable(
     customerName: text("customer_name").notNull(),
     customerPhone: text("customer_phone"),
     customerEmail: text("customer_email"),
-    customerAddress: text("customer_address"),
     notes: text(),
     branchId: uuid("branch_id")
       .notNull()

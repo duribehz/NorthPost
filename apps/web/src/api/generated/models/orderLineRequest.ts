@@ -9,7 +9,8 @@
 export interface OrderLineRequest {
   itemId: string;
   /**
-   * @maximum 100000
+   * Kilos in thousandths: 2500 = 2.5 kg.
+   * @maximum 99999000
    * @exclusiveMinimum 0
    */
   quantity: number;

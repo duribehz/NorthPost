@@ -99,7 +99,6 @@ export function CreateOrderPage() {
         name: draft.customerName.trim(),
         phone: optional(draft.customerPhone),
         email: optional(draft.customerEmail),
-        address: optional(draft.customerAddress),
       },
       notes: optional(draft.notes),
       branchId: draft.branchId,

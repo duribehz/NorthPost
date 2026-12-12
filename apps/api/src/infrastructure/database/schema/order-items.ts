@@ -16,6 +16,7 @@ export const orderItems = pgTable(
     itemId: uuid("item_id")
       .notNull()
       .references(() => items.id),
+    // Kilos in thousandths (2500 = 2.5 kg), so fractions stay exact.
     quantity: integer().notNull(),
     // Item price in cents when the order was taken, so later price changes don't alter it.
     unitPrice: bigint("unit_price", { mode: "number" }).notNull(),
@@ -25,7 +26,7 @@ export const orderItems = pgTable(
     uniqueIndex("order_items_order_item_unique").on(table.orderId, table.itemId),
     check(
       "order_items_amounts_check",
-      sql`${table.quantity} > 0 and ${table.unitPrice} >= 0 and ${table.total} = ${table.quantity} * ${table.unitPrice}`,
+      sql`${table.quantity} > 0 and ${table.unitPrice} >= 0 and ${table.total} = round(${table.quantity}::numeric * ${table.unitPrice} / 1000)`,
     ),
   ],
 );

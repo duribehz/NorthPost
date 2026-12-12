@@ -40,7 +40,7 @@ const person = { id: ids.user, firstName: "Ana", lastName: "López", userName: "
 
 const order: OrderDetail = {
   id: ids.order,
-  customer: { name: "María González", phone: "55 1234 5678", email: null, address: null },
+  customer: { name: "María González", phone: "55 1234 5678", email: null },
   notes: null,
   branch: { id: ids.branch, name: "Centro" },
   status: "captured",
@@ -58,7 +58,7 @@ const order: OrderDetail = {
     {
       id: "60000000-0000-4000-8000-000000000001",
       item: { id: ids.item, name: "Pastel" },
-      quantity: 2,
+      quantity: 2000,
       unitPrice: 45000,
       total: 90000,
     },
@@ -149,7 +149,7 @@ const newOrder = {
   customer: { name: " María González " },
   branchId: ids.branch,
   deliveryDate: "2026-12-20T12:00:00-06:00",
-  items: [{ itemId: ids.item, quantity: 2 }],
+  items: [{ itemId: ids.item, quantity: 2000 }],
 };
 
 describe("order routes", () => {
@@ -234,7 +234,7 @@ describe("order routes", () => {
     expect(await response.json()).toEqual({ data: orderJson });
     expect(orderRepo.create).toHaveBeenLastCalledWith({
       ...newOrder,
-      customer: { name: "María González", phone: null, email: null, address: null },
+      customer: { name: "María González", phone: null, email: null },
       notes: null,
       takenBy: ids.user,
       deliveryDate: new Date("2026-12-20T18:00:00.000Z"),
@@ -250,7 +250,6 @@ describe("order routes", () => {
         name: "María",
         phone: " 55 1234 5678 ",
         email: "maria@correo.com",
-        address: "   ",
       },
       notes: " Sin nuez ",
     });
@@ -261,7 +260,6 @@ describe("order routes", () => {
         name: "María",
         phone: "55 1234 5678",
         email: "maria@correo.com",
-        address: null,
       },
       notes: "Sin nuez",
     });
@@ -313,7 +311,7 @@ describe("order routes", () => {
 
     expect(response.status).toBe(200);
     expect(orderRepo.update.mock.lastCall![1]).toMatchObject({
-      customer: { name: undefined, phone: null, email: undefined, address: undefined },
+      customer: { name: undefined, phone: null, email: undefined },
       notes: "Tocar dos veces",
     });
   });

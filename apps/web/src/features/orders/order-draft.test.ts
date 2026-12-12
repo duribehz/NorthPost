@@ -6,7 +6,7 @@ import { draftChanges, draftFromOrder, emptyDraft, validateDraft } from "./order
 const person = { id: "u1", firstName: "Ana", lastName: "Ruiz", userName: "ana" };
 const order: OrderDetail = {
   id: "o1",
-  customer: { name: "María", phone: "55 1234 5678", email: null, address: null },
+  customer: { name: "María", phone: "55 1234 5678", email: null },
   notes: null,
   branch: { id: "b1", name: "Centro" },
   status: "captured",
@@ -21,8 +21,20 @@ const order: OrderDetail = {
   deliveryDate: new Date(2026, 11, 24, 18, 30).toISOString(),
   createdAt: new Date(2026, 11, 12).toISOString(),
   items: [
-    { id: "l1", item: { id: "i1", name: "Pavo" }, quantity: 1, unitPrice: 185000, total: 185000 },
-    { id: "l2", item: { id: "i2", name: "Pierna" }, quantity: 1, unitPrice: 105000, total: 105000 },
+    {
+      id: "l1",
+      item: { id: "i1", name: "Pavo" },
+      quantity: 1000,
+      unitPrice: 185000,
+      total: 185000,
+    },
+    {
+      id: "l2",
+      item: { id: "i2", name: "Pierna" },
+      quantity: 1000,
+      unitPrice: 105000,
+      total: 105000,
+    },
   ],
   payments: [],
 };
@@ -42,8 +54,8 @@ describe("draftFromOrder", () => {
     });
     expect(draft.date!.getDate()).toBe(24);
     expect(draft.lines).toEqual([
-      { itemId: "i1", name: "Pavo", unitPrice: 185000, quantity: 1 },
-      { itemId: "i2", name: "Pierna", unitPrice: 105000, quantity: 1 },
+      { itemId: "i1", name: "Pavo", unitPrice: 185000, quantity: 1000 },
+      { itemId: "i2", name: "Pierna", unitPrice: 105000, quantity: 1000 },
     ]);
   });
 });
@@ -74,13 +86,13 @@ describe("draftChanges", () => {
       time: "19:00",
       discountMode: "percent",
       discountInput: "10",
-      lines: [{ ...initial.lines[0]!, quantity: 2 }],
+      lines: [{ ...initial.lines[0]!, quantity: 2500 }],
     });
     expect(changes).toEqual({
       branchId: "b2",
       deliveryDate: new Date(2026, 11, 24, 19, 0).toISOString(),
-      discount: 37000,
-      items: [{ itemId: "i1", quantity: 2 }],
+      discount: 46250,
+      items: [{ itemId: "i1", quantity: 2500 }],
     });
   });
 });

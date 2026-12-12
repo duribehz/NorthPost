@@ -13,7 +13,6 @@ export type OrderDraft = {
   customerName: string;
   customerPhone: string;
   customerEmail: string;
-  customerAddress: string;
   lines: DraftLine[];
   notes: string;
   branchId: string;
@@ -42,7 +41,6 @@ export function emptyDraft(): OrderDraft {
     customerName: "",
     customerPhone: "",
     customerEmail: "",
-    customerAddress: "",
     lines: [],
     notes: "",
     branchId: "",
@@ -63,7 +61,6 @@ export function draftFromOrder(order: OrderDetail): OrderDraft {
     customerName: order.customer.name,
     customerPhone: order.customer.phone ?? "",
     customerEmail: order.customer.email ?? "",
-    customerAddress: order.customer.address ?? "",
     lines: order.items.map((line) => ({
       itemId: line.item.id,
       name: line.item.name,
@@ -124,9 +121,6 @@ export function draftChanges(initial: OrderDraft, draft: OrderDraft): UpdateOrde
   }
   if (draft.customerEmail.trim() !== initial.customerEmail.trim()) {
     customer.email = draft.customerEmail.trim();
-  }
-  if (draft.customerAddress.trim() !== initial.customerAddress.trim()) {
-    customer.address = draft.customerAddress.trim();
   }
   if (Object.keys(customer).length > 0) changes.customer = customer;
 

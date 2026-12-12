@@ -17,7 +17,6 @@ export type Customer = {
   name: string;
   phone: string | null;
   email: string | null;
-  address: string | null;
 };
 
 /** An order as listed: everything but its lines and payments. Money is in integer cents. */
@@ -61,7 +60,8 @@ export type OrderDetail = OrderSummary & { items: OrderLine[]; payments: OrderPa
 
 // Rules:
 // - an order has at least one line, and an item appears in only one of its lines;
-// - a line costs quantity × the item's price when the item was added; the order's subtotal is
+// - quantities are in thousandths of a kilo (1000 = 1 kg); a line costs quantity × the item's
+//   price per kilo when the item was added, rounded to the cent; the order's subtotal is
 //   the sum of its lines, and total = subtotal - discount, so the discount can't pass the subtotal;
 // - payments never add up to more than the total; the order is paid when they reach it;
 // - a delivered order is not edited, moved to another status or deleted; payments can still be
@@ -195,6 +195,11 @@ export function checkLines(
   return Ok(lines);
 }
 
+/** What a line costs: `quantity` thousandths of a kilo at `unitPrice` cents per kilo, to the cent. */
+export function lineTotal(quantity: number, unitPrice: number) {
+  return Math.round((quantity * unitPrice) / 1000);
+}
+
 /** Prices each line with `priceOf(itemId)` and adds them up. */
 export function priceLines(
   lines: RequestedLine[],
@@ -202,7 +207,7 @@ export function priceLines(
 ): Result<{ lines: PricedLine[]; subtotal: number }, InvalidOrderAmountError> {
   const priced = lines.map((line) => {
     const unitPrice = priceOf(line.itemId);
-    return { ...line, unitPrice, total: line.quantity * unitPrice };
+    return { ...line, unitPrice, total: lineTotal(line.quantity, unitPrice) };
   });
   const subtotal = priced.reduce((sum, line) => sum + line.total, 0);
   const inRange = (value: number) => Number.isSafeInteger(value) && value >= 0;

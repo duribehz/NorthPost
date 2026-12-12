@@ -8,7 +8,12 @@ import type { CreateOrderError, OrderRepo } from "../interfaces/order-repo.js";
 export const OrderLineRequest = z
   .object({
     itemId: z.uuid(),
-    quantity: z.number().int().positive().max(100_000),
+    quantity: z
+      .number()
+      .int()
+      .positive()
+      .max(99_999_000)
+      .describe("Kilos in thousandths: 2500 = 2.5 kg."),
   })
   .openapi("OrderLineRequest");
 
@@ -24,7 +29,6 @@ export const CustomerRequest = z
     name: z.string().trim().min(1).max(200),
     phone: z.string().trim().max(50).nullish(),
     email: z.email().max(200).nullish(),
-    address: z.string().trim().max(500).nullish(),
   })
   .openapi("CustomerRequest");
 
@@ -59,7 +63,6 @@ export function createOrderUseCase(
       name: data.customer.name,
       phone: blankToNull(data.customer.phone),
       email: blankToNull(data.customer.email),
-      address: blankToNull(data.customer.address),
     },
     notes: blankToNull(data.notes),
     takenBy,

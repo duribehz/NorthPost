@@ -58,7 +58,7 @@ type DialogProps = {
   onDone: () => Promise<unknown>;
 };
 
-/** Registra un pago; propone cubrir todo el saldo. */
+/** Registra un pago; propone la mitad del total, o el saldo si queda menos. */
 export function RegisterPaymentDialog({ order, open, onOpenChange, onDone }: DialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -85,7 +85,8 @@ function RegisterPaymentForm({
   onDone: () => Promise<void>;
 }) {
   const [method, setMethod] = useState<AddPaymentMethod>();
-  const [amount, setAmount] = useState(centsToInput(order.balance));
+  const half = Math.min(Math.round(order.total / 2), order.balance);
+  const [amount, setAmount] = useState(centsToInput(half));
   const [error, setError] = useState<{ field?: "method" | "amount"; message: string }>();
   const addPayment = usePostOrdersOrderIdPayments<ApiError>(order.id);
 
@@ -147,6 +148,26 @@ function RegisterPaymentForm({
             />
           </InputGroup>
           {error?.field === "amount" && <FieldError>{error.message}</FieldError>}
+          {half < order.balance && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setAmount(centsToInput(half))}
+              >
+                50% del total · {formatMoney(half)}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setAmount(centsToInput(order.balance))}
+              >
+                Todo el saldo · {formatMoney(order.balance)}
+              </Button>
+            </div>
+          )}
         </Field>
         <Field data-invalid={error?.field === "method" ? true : undefined}>
           <FieldLabel htmlFor="payment-method">Método de pago</FieldLabel>

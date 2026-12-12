@@ -93,7 +93,7 @@ export function CustomerCard({ form, autoFocus }: { form: OrderDraftForm; autoFo
         <CardDescription className="text-xs">Solo el nombre es obligatorio.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
-        <Field data-invalid={invalid(form, "customerName")}>
+        <Field data-invalid={invalid(form, "customerName")} className="sm:col-span-2">
           <FieldLabel htmlFor="customer-name">Nombre completo</FieldLabel>
           <Input
             id="customer-name"
@@ -132,17 +132,6 @@ export function CustomerCard({ form, autoFocus }: { form: OrderDraftForm; autoFo
             aria-invalid={invalid(form, "customerEmail")}
           />
           <FieldError>{errors.customerEmail}</FieldError>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="customer-address">Dirección de entrega</FieldLabel>
-          <Input
-            id="customer-address"
-            value={draft.customerAddress}
-            onChange={(event) => set("customerAddress", event.target.value)}
-            autoComplete="off"
-            maxLength={500}
-            placeholder="Av. Reforma 245, Col. Centro"
-          />
         </Field>
       </CardContent>
     </Card>

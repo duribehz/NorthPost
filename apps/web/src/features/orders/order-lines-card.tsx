@@ -25,9 +25,18 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  InputGroupText,
 } from "@/components/ui/input-group";
 import { formatMoney } from "@/lib/money";
-import { MAX_QUANTITY, parseQuantity, type DraftLine } from "./order-math";
+import {
+  formatQuantity,
+  lineTotal,
+  MAX_QUANTITY,
+  ONE_KILO,
+  parseQuantity,
+  QUANTITY_STEP,
+  type DraftLine,
+} from "./order-math";
 
 type OrderLinesCardProps = {
   items: Item[];
@@ -45,10 +54,13 @@ export function OrderLinesCard({ items, lines, onChange, error }: OrderLinesCard
       existing
         ? lines.map((line) =>
             line.itemId === item.id
-              ? { ...line, quantity: Math.min(line.quantity + 1, MAX_QUANTITY) }
+              ? { ...line, quantity: Math.min(line.quantity + ONE_KILO, MAX_QUANTITY) }
               : line,
           )
-        : [...lines, { itemId: item.id, name: item.name, unitPrice: item.price, quantity: 1 }],
+        : [
+            ...lines,
+            { itemId: item.id, name: item.name, unitPrice: item.price, quantity: ONE_KILO },
+          ],
     );
     setSearch("");
   }
@@ -142,46 +154,47 @@ function QuantityLine({
       <span className="min-w-0 flex-1 basis-full truncate text-sm font-medium sm:basis-auto">
         {line.name}
       </span>
-      <InputGroup className="w-[116px] shrink-0">
+      <InputGroup className="w-[148px] shrink-0">
         <InputGroupAddon align="inline-start">
           <InputGroupButton
             size="icon-xs"
-            aria-label={`Quitar uno de ${line.name}`}
-            disabled={line.quantity <= 1}
-            onClick={() => onQuantity(line.quantity - 1)}
+            aria-label={`Quitar medio kilo de ${line.name}`}
+            disabled={line.quantity <= QUANTITY_STEP}
+            onClick={() => onQuantity(line.quantity - QUANTITY_STEP)}
           >
             <Minus />
           </InputGroupButton>
         </InputGroupAddon>
         <InputGroupInput
-          value={typed ?? String(line.quantity)}
+          value={typed ?? formatQuantity(line.quantity)}
           onChange={(event) => {
             setTyped(event.target.value);
             const quantity = parseQuantity(event.target.value);
             if (quantity !== null) onQuantity(quantity);
           }}
           onBlur={() => setTyped(undefined)}
-          inputMode="numeric"
-          aria-label={`Cantidad de ${line.name}`}
-          className="text-center tabular-nums"
+          inputMode="decimal"
+          aria-label={`Kilos de ${line.name}`}
+          className="px-0 text-right tabular-nums"
         />
         <InputGroupAddon align="inline-end">
+          <InputGroupText className="text-xs">kg</InputGroupText>
           <InputGroupButton
             size="icon-xs"
-            aria-label={`Agregar uno de ${line.name}`}
+            aria-label={`Agregar medio kilo de ${line.name}`}
             disabled={line.quantity >= MAX_QUANTITY}
-            onClick={() => onQuantity(line.quantity + 1)}
+            onClick={() => onQuantity(Math.min(line.quantity + QUANTITY_STEP, MAX_QUANTITY))}
           >
             <Plus />
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
       {/* En pantallas chicas no cabe: el total de la línea basta. */}
-      <span className="hidden w-24 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:block">
-        {formatMoney(line.unitPrice)}
+      <span className="hidden w-28 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:block">
+        {formatMoney(line.unitPrice)}/kg
       </span>
       <span className="ml-auto w-24 shrink-0 text-right text-sm font-medium tabular-nums sm:ml-0">
-        {formatMoney(line.unitPrice * line.quantity)}
+        {formatMoney(lineTotal(line.quantity, line.unitPrice))}
       </span>
       <Button
         type="button"

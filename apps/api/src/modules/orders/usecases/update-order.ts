@@ -40,7 +40,6 @@ export function updateOrderUseCase(
       name: customer.name,
       phone: customer.phone === undefined ? undefined : blankToNull(customer.phone),
       email: customer.email === undefined ? undefined : blankToNull(customer.email),
-      address: customer.address === undefined ? undefined : blankToNull(customer.address),
     },
     notes: data.notes === undefined ? undefined : blankToNull(data.notes),
     deliveryDate: data.deliveryDate ? new Date(data.deliveryDate) : undefined,

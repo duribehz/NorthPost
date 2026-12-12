@@ -12,6 +12,4 @@ export interface OrderCustomer {
   phone: string | null;
   /** @nullable */
   email: string | null;
-  /** @nullable */
-  address: string | null;
 }
