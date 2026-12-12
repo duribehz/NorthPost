@@ -414,7 +414,8 @@ function OrderRow({
           </span>
           {/* En móvil no cabe la columna Entrega: la fecha va bajo el nombre. */}
           <span className="truncate text-xs text-muted-foreground tabular-nums sm:hidden">
-            {dayFormatter.format(delivery)} · {timeFormatter.format(delivery)} · {order.branch.name}
+            {dayFormatter.format(delivery)} · Recoge {timeFormatter.format(delivery)} ·{" "}
+            {order.branch.name}
           </span>
         </div>
       </TableCell>
@@ -425,7 +426,8 @@ function OrderRow({
         <div className="flex flex-col">
           <span className="font-medium tabular-nums">{dayFormatter.format(delivery)}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {timeFormatter.format(delivery)}
+            Recoge{" "}
+            <span className="font-medium text-foreground">{timeFormatter.format(delivery)}</span>
           </span>
         </div>
       </TableCell>

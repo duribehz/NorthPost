@@ -96,7 +96,7 @@ export function validateDraft(draft: OrderDraft): DraftErrors {
   if (draft.lines.length === 0) errors.lines = "Agrega al menos un platillo.";
   if (!draft.branchId) errors.branchId = "Elige la sucursal.";
   if (!draft.date) errors.date = "Elige la fecha.";
-  if (!/^\d{2}:\d{2}$/.test(draft.time)) errors.time = "Escribe la hora.";
+  if (!/^\d{2}:\d{2}$/.test(draft.time)) errors.time = "Escribe a qué hora pasa a recoger.";
   if (discount === null) {
     errors.discount =
       draft.discountMode === "percent"

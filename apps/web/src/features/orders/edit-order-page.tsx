@@ -237,8 +237,8 @@ function EditOrderForm({
             Pedido de {order.customer.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Entrega {dateFormatter.format(delivery)} a las {timeFormatter.format(delivery)} ·{" "}
-            {order.branch.name}
+            Entrega el {dateFormatter.format(delivery)} · pasa a recoger a las{" "}
+            {timeFormatter.format(delivery)} · {order.branch.name}
           </p>
         </div>
         <div className="flex gap-2">

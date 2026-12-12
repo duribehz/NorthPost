@@ -255,7 +255,7 @@ export function DeliveryCard({
             <FieldError>{errors.date}</FieldError>
           </Field>
           <Field data-invalid={invalid(form, "time")}>
-            <FieldLabel htmlFor="order-time">Hora</FieldLabel>
+            <FieldLabel htmlFor="order-time">Pasa a recoger</FieldLabel>
             <Input
               id="order-time"
               type="time"
