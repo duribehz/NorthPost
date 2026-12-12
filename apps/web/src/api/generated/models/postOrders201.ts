@@ -6,7 +6,9 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { OrderDetail } from "./orderDetail";
+import type { PostOrders201Meta } from "./postOrders201Meta";
 
 export type PostOrders201 = {
   data: OrderDetail;
+  meta: PostOrders201Meta;
 };

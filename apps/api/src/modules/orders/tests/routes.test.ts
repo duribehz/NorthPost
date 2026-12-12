@@ -246,7 +246,10 @@ describe("order routes", () => {
     const response = await send("/v1/orders", "POST", newOrder);
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ data: orderJson });
+    expect(await response.json()).toEqual({
+      data: orderJson,
+      meta: { receiptEmail: { status: "skipped" } },
+    });
     expect(orderRepo.create).toHaveBeenLastCalledWith({
       ...newOrder,
       customer: { name: "María González", phone: null, email: null },
@@ -459,5 +462,47 @@ describe("POST /v1/orders/{orderId}/receipt/email", () => {
 
     expect(response.status).toBe(503);
     expect((await response.json()).error.code).toBe("EMAIL_NOT_CONFIGURED");
+  });
+});
+
+describe("receipt sent when an order is taken", () => {
+  const withEmail = { ...order, customer: { ...order.customer, email: "maria@correo.com" } };
+
+  test("goes to the customer's email, once per order", async () => {
+    orderRepo.create.mockImplementationOnce(async () => Ok(withEmail));
+    mailer.send.mockClear();
+
+    const response = await send("/v1/orders", "POST", newOrder);
+
+    expect(response.status).toBe(201);
+    expect((await response.json()).meta).toEqual({
+      receiptEmail: { status: "sent", to: "maria@correo.com" },
+    });
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+    const email = mailer.send.mock.lastCall![0];
+    expect(email.to).toBe("maria@correo.com");
+    expect(email.idempotencyKey).toBe(`new-order-receipt-${ids.order}`);
+  });
+
+  test("isn't sent without a customer email", async () => {
+    mailer.send.mockClear();
+    const response = await send("/v1/orders", "POST", newOrder);
+
+    expect((await response.json()).meta).toEqual({ receiptEmail: { status: "skipped" } });
+    expect(mailer.send).not.toHaveBeenCalled();
+  });
+
+  test("a failed email still keeps the order, and says why", async () => {
+    orderRepo.create.mockImplementationOnce(async () => Ok(withEmail));
+    mailer.send.mockImplementationOnce(async () => Err(new EmailNotConfiguredError()));
+
+    const response = await send("/v1/orders", "POST", newOrder);
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.data.id).toBe(ids.order);
+    expect(body.meta).toEqual({
+      receiptEmail: { status: "failed", to: "maria@correo.com", errorCode: "EMAIL_NOT_CONFIGURED" },
+    });
   });
 });

@@ -4,7 +4,7 @@ import { Err, Ok, type Result } from "oxide.ts";
 import type { Mailer, SendEmailError } from "@/infrastructure/email/mailer.js";
 import { renderReceiptEmail } from "../emails/receipt-email.js";
 import type { receiptImages } from "../emails/receipt-images.js";
-import { OrderNotFoundError } from "../entities/order.js";
+import { OrderNotFoundError, type OrderDetail } from "../entities/order.js";
 import type { OrderRepo } from "../interfaces/order-repo.js";
 
 export const SendReceiptRequest = z
@@ -33,28 +33,67 @@ export class ReceiptEmailMissingError extends Error {
 
 export type SendReceiptError = OrderNotFoundError | ReceiptEmailMissingError | SendEmailError;
 
-/** Emails the order's receipt, built from what the order holds now. */
-export async function sendReceiptUseCase(
-  orderId: string,
-  data: SendReceiptRequest,
-  deps: {
-    orderRepo: OrderRepo;
-    mailer: Mailer;
-    images: typeof receiptImages;
-    timeZone: string;
-  },
-): Promise<Result<{ to: string }, SendReceiptError>> {
-  const order = await deps.orderRepo.findById(orderId);
-  if (!order) return Err(new OrderNotFoundError());
-  const to = data.to ?? order.customer.email;
-  if (!to) return Err(new ReceiptEmailMissingError());
+export type ReceiptEmailDeps = {
+  mailer: Mailer;
+  images: typeof receiptImages;
+  timeZone: string;
+};
 
+/** Builds the receipt from the order as it is and emails it to `to`. */
+export async function emailReceipt(
+  order: OrderDetail,
+  to: string,
+  deps: ReceiptEmailDeps,
+  idempotencyKey?: string,
+): Promise<Result<{ to: string }, SendEmailError>> {
   const email = renderReceiptEmail(order, { timeZone: deps.timeZone });
   // Without the logos the receipt still says everything it has to: send it anyway.
   const inlineImages = await deps.images().catch((error: unknown) => {
     console.error("Could not read the receipt email images", error);
     return [];
   });
-  const sent = await deps.mailer.send({ to, ...email, inlineImages });
+  const sent = await deps.mailer.send({ to, ...email, inlineImages, idempotencyKey });
   return sent.isErr() ? Err(sent.unwrapErr()) : Ok({ to });
+}
+
+/** Emails the order's receipt, built from what the order holds now. */
+export async function sendReceiptUseCase(
+  orderId: string,
+  data: SendReceiptRequest,
+  deps: ReceiptEmailDeps & { orderRepo: OrderRepo },
+): Promise<Result<{ to: string }, SendReceiptError>> {
+  const order = await deps.orderRepo.findById(orderId);
+  if (!order) return Err(new OrderNotFoundError());
+  const to = data.to ?? order.customer.email;
+  if (!to) return Err(new ReceiptEmailMissingError());
+  return emailReceipt(order, to, deps);
+}
+
+export const ReceiptEmailOutcome = z
+  .object({
+    status: z
+      .enum(["sent", "failed", "skipped"])
+      .describe("skipped: the order has no customer email."),
+    to: z.string().optional(),
+    errorCode: z.string().optional().describe("Why it failed, e.g. EMAIL_NOT_CONFIGURED."),
+  })
+  .openapi("ReceiptEmailOutcome");
+
+export type ReceiptEmailOutcome = z.infer<typeof ReceiptEmailOutcome>;
+
+/**
+ * A new order's receipt goes to the customer on its own when they left an email. It never
+ * undoes the order: if it can't be sent, it says so and someone can send it from the receipt.
+ */
+export async function sendNewOrderReceipt(
+  order: OrderDetail,
+  deps: ReceiptEmailDeps,
+): Promise<ReceiptEmailOutcome> {
+  const to = order.customer.email;
+  if (!to) return { status: "skipped" };
+  // Retrying the same order's request doesn't send the receipt twice.
+  const sent = await emailReceipt(order, to, deps, `new-order-receipt-${order.id}`);
+  return sent.isOk()
+    ? { status: "sent", to }
+    : { status: "failed", to, errorCode: sent.unwrapErr().code };
 }

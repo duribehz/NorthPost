@@ -25,6 +25,8 @@ import {
   toOrderSummaryResponse,
 } from "../usecases/order-response.js";
 import {
+  ReceiptEmailOutcome,
+  sendNewOrderReceipt,
   SendReceiptRequest,
   sendReceiptUseCase,
   SentReceiptResponse,
@@ -126,7 +128,18 @@ ordersRouter.openapi(
       "Prices each line at the item's current price. Subtotal, total and payment status are calculated.",
     request: { body: jsonBody(CreateOrderRequest) },
     responses: {
-      201: { description: "Order created", content: OrderData },
+      201: {
+        description:
+          "Order created. When the customer left an email, the receipt is sent to it; meta says how that went.",
+        content: {
+          "application/json": {
+            schema: z.object({
+              data: OrderDetailResponse,
+              meta: z.object({ receiptEmail: ReceiptEmailOutcome }),
+            }),
+          },
+        },
+      },
       400: {
         description:
           "Invalid order: unknown branch, user or item, repeated item, discount over the subtotal or overpayment",
@@ -144,7 +157,9 @@ ordersRouter.openapi(
       const { body, status } = errorResponse(result.unwrapErr());
       return ctx.json(body, status);
     }
-    return ctx.json({ data: toOrderDetailResponse(result.unwrap()) }, 201);
+    const order = result.unwrap();
+    const receiptEmail = await sendNewOrderReceipt(order, receiptEmailDeps());
+    return ctx.json({ data: toOrderDetailResponse(order), meta: { receiptEmail } }, 201);
   },
 );
 
@@ -316,9 +331,7 @@ ordersRouter.openapi(
     const { orderId } = ctx.req.valid("param");
     const result = await sendReceiptUseCase(orderId, ctx.req.valid("json"), {
       ...orderDeps(ctx.get("db")),
-      mailer: getMailer(),
-      images: receiptImages,
-      timeZone: process.env.APP_TIME_ZONE?.trim() || "America/Mexico_City",
+      ...receiptEmailDeps(),
     });
     if (result.isErr()) {
       const { body, status } = errorResponse(result.unwrapErr());
@@ -327,6 +340,14 @@ ordersRouter.openapi(
     return ctx.json({ data: result.unwrap() }, 200);
   },
 );
+
+function receiptEmailDeps() {
+  return {
+    mailer: getMailer(),
+    images: receiptImages,
+    timeZone: process.env.APP_TIME_ZONE?.trim() || "America/Mexico_City",
+  };
+}
 
 function orderDeps(db: Executor) {
   return { orderRepo: new DrizzleOrderRepo(db) };

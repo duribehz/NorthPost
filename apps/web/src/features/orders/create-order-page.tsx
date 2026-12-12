@@ -108,8 +108,22 @@ export function CreateOrderPage() {
       payments: advance && method ? [{ method, amount: advance }] : [],
     };
     try {
-      await createOrder.trigger(body);
-      toast.success(`Pedido de ${body.customer.name} guardado`);
+      const response = await createOrder.trigger(body);
+      const receipt = response.status === 201 ? response.data.meta.receiptEmail : undefined;
+      const saved = `Pedido de ${body.customer.name} guardado`;
+      if (receipt?.status === "sent") {
+        toast.success(saved, { description: `Le enviamos el recibo a ${receipt.to}.` });
+      } else {
+        toast.success(saved);
+      }
+      if (receipt?.status === "failed") {
+        toast.warning("No pudimos enviar el recibo por correo", {
+          description:
+            receipt.errorCode === "EMAIL_NOT_CONFIGURED"
+              ? "El envío de correos no está configurado. Pide a un administrador que lo active."
+              : "Puedes reenviarlo desde el recibo del pedido.",
+        });
+      }
       void navigate({ to: "/orders" });
     } catch (cause) {
       setSubmitError(
