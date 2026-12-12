@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { z } from "zod";
 
-import * as schema from "./schema.js";
+import * as schema from "./schema/index.js";
 
 const databaseEnvironmentSchema = z.object({
   DB_HOST: z.string().min(1),
