@@ -43,6 +43,13 @@
       "when": 1797091757910,
       "tag": "0005_many_robbie_robertson",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797094439434,
+      "tag": "0006_lively_the_hunter",
+      "breakpoints": true
     }
   ]
 }

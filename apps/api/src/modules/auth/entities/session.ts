@@ -17,8 +17,6 @@ export type Session = {
   role: UserRole;
   expiresAt: Date;
   lastUsedAt: Date | null;
-  /** Whether its cookie outlives the browser. */
-  persistent: boolean;
 };
 
 export function sessionExpiry(now: Date) {

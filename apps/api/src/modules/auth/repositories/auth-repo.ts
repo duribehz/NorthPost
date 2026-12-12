@@ -21,7 +21,6 @@ export class DrizzleAuthRepo implements AuthRepo {
       userId: session.userId,
       sessionTokenHash: session.tokenHash,
       expiresAt: session.expiresAt,
-      persistent: session.persistent,
       ipAddress: session.ipAddress,
       userAgent: session.userAgent,
     });
@@ -36,7 +35,6 @@ export class DrizzleAuthRepo implements AuthRepo {
         role: users.role,
         expiresAt: authSessions.expiresAt,
         lastUsedAt: authSessions.lastUsedAt,
-        persistent: authSessions.persistent,
       })
       .from(authSessions)
       .innerJoin(users, eq(authSessions.userId, users.id))

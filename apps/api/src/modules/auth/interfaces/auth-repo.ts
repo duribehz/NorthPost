@@ -11,7 +11,6 @@ export type NewSession = {
   userId: string;
   tokenHash: string;
   expiresAt: Date;
-  persistent: boolean;
   ipAddress: string | null;
   userAgent: string | null;
 };

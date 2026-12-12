@@ -12,7 +12,6 @@ const session = {
   userName: "ana",
   expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
   lastUsedAt: new Date(),
-  persistent: true,
 };
 
 mock.module("@/modules/auth/repositories/auth-repo.js", () => ({

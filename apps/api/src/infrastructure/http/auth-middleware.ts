@@ -24,10 +24,9 @@ export function readSessionToken(cookieHeader: string | undefined) {
   return cookie?.slice(AUTH_SESSION_COOKIE.length + 1) || undefined;
 }
 
-/** A persistent cookie lasts as long as the session; otherwise it ends when the browser closes. */
-export function sessionCookie(token: string, secure: boolean, persistent: boolean) {
-  const maxAge = persistent ? `; Max-Age=${SESSION_COOKIE_MAX_AGE_SECONDS}` : "";
-  return `${AUTH_SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax${maxAge}${secure ? "; Secure" : ""}`;
+/** The cookie lasts as long as the session, even after the browser closes. */
+export function sessionCookie(token: string, secure: boolean) {
+  return `${AUTH_SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_COOKIE_MAX_AGE_SECONDS}${secure ? "; Secure" : ""}`;
 }
 
 export function clearedSessionCookie(secure: boolean) {
@@ -74,11 +73,7 @@ export const authenticateRequest: MiddlewareHandler<State> = async (context, nex
   }
 
   const { session, tokenHash, renewed } = authenticated;
-  if (renewed)
-    context.header(
-      "Set-Cookie",
-      sessionCookie(token, useSecureCookie(context.req.url), session.persistent),
-    );
+  if (renewed) context.header("Set-Cookie", sessionCookie(token, useSecureCookie(context.req.url)));
   context.set("userId", session.userId);
   context.set("userName", session.userName);
   context.set("userRole", session.role);

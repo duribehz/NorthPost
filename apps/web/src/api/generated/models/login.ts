@@ -17,6 +17,4 @@ export interface Login {
    * @maxLength 200
    */
   password: string;
-  /** Keep the session after the browser closes; otherwise it ends with the browser. */
-  remember?: boolean;
 }

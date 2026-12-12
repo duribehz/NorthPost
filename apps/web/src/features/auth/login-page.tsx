@@ -8,7 +8,6 @@ import { AppLogo } from "@/components/app-logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -21,7 +20,6 @@ export function LoginPage() {
   });
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
   const [showPasswordHelp, setShowPasswordHelp] = useState(false);
   const invalidCredentials = error !== "" && error === INVALID_CREDENTIALS_MESSAGE;
@@ -41,7 +39,7 @@ export function LoginPage() {
     }
     setError("");
     try {
-      await login.trigger({ userName: userName.trim(), password, remember });
+      await login.trigger({ userName: userName.trim(), password });
       await currentUserQuery.mutate();
       void navigate({ to: "/", replace: true });
     } catch (cause) {
@@ -101,15 +99,6 @@ export function LoginPage() {
                   onChange={(event) => setPassword(event.currentTarget.value)}
                   className="h-9"
                 />
-              </Field>
-
-              <Field orientation="horizontal">
-                <Checkbox
-                  id="login-remember"
-                  checked={remember}
-                  onCheckedChange={(checked) => setRemember(checked === true)}
-                />
-                <FieldLabel htmlFor="login-remember">Mantener sesión iniciada</FieldLabel>
               </Field>
 
               {error && (
