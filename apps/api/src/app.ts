@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 
 import { branchesRouter } from "./modules/branches/routers/branches.js";
 import { itemsRouter } from "./modules/items/routers/items.js";
+import { ordersRouter } from "./modules/orders/routers/orders.js";
 import { usersRouter } from "./modules/users/routers/users.js";
 import { errorHandler } from "./infrastructure/http/error-handler.js";
 import { configureOpenApi } from "./infrastructure/http/openapi.js";
@@ -26,5 +27,6 @@ app.onError(errorHandler);
 app.route("/v1/branches", branchesRouter);
 app.route("/v1/items", itemsRouter);
 app.route("/v1/users", usersRouter);
+app.route("/v1/orders", ordersRouter);
 
 configureOpenApi(app);
