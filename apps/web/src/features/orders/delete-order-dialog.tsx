@@ -20,6 +20,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 const errorMessages: Record<string, string> = {
   ORDER_NOT_FOUND: "Este pedido ya no existe. Recarga la página.",
   FORBIDDEN: "Solo los administradores pueden eliminar pedidos.",
+  ORDER_DELIVERED: "Un pedido entregado no se puede eliminar.",
 };
 
 type DeleteOrderDialogProps = {

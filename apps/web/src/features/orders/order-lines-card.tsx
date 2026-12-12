@@ -176,7 +176,8 @@ function QuantityLine({
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
-      <span className="w-24 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
+      {/* En pantallas chicas no cabe: el total de la línea basta. */}
+      <span className="hidden w-24 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:block">
         {formatMoney(line.unitPrice)}
       </span>
       <span className="ml-auto w-24 shrink-0 text-right text-sm font-medium tabular-nums sm:ml-0">

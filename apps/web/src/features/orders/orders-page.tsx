@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ClipboardList,
   Ellipsis,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -131,7 +132,6 @@ export function OrdersPage() {
     ? ORDER_STATUSES.reduce((sum, status) => sum + statusCounts[status], 0)
     : undefined;
   const isFirstLoad = ordersQuery.isLoading && !result;
-  const columns = isAdmin ? 7 : 6;
 
   return (
     <div className="flex w-full flex-col gap-6 p-4 sm:p-8">
@@ -300,11 +300,9 @@ export function OrdersPage() {
                 <TableHead className="hidden h-10 w-36 px-3 font-medium text-muted-foreground md:table-cell">
                   Estado
                 </TableHead>
-                {isAdmin && (
-                  <TableHead className="h-10 w-14 px-3">
-                    <span className="sr-only">Acciones</span>
-                  </TableHead>
-                )}
+                <TableHead className="h-10 w-14 px-3">
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody
@@ -331,12 +329,12 @@ export function OrdersPage() {
                     <TableCell className="hidden px-3 md:table-cell">
                       <Skeleton className="h-5 w-24" />
                     </TableCell>
-                    {isAdmin && <TableCell className="px-3" />}
+                    <TableCell className="px-3" />
                   </TableRow>
                 ))
               ) : orders.length === 0 ? (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={columns} className="p-0">
+                  <TableCell colSpan={7} className="p-0">
                     <Empty className="py-10">
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -403,7 +401,13 @@ function OrderRow({
     <TableRow>
       <TableCell className="h-[52px] max-w-0 px-3">
         <div className="flex flex-col">
-          <span className="truncate font-medium">{order.customer.name}</span>
+          <Link
+            to="/orders/$orderId"
+            params={{ orderId: order.id }}
+            className="truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
+          >
+            {order.customer.name}
+          </Link>
           <span className="hidden truncate text-xs text-muted-foreground sm:block">
             {order.customer.phone ?? "Sin teléfono"}
             <span className="lg:hidden"> · {order.branch.name}</span>
@@ -445,29 +449,35 @@ function OrderRow({
       <TableCell className="hidden px-3 md:table-cell">
         <OrderStatusBadge status={order.status} />
       </TableCell>
-      {isAdmin && (
-        <TableCell className="px-3 text-right">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Acciones del pedido de ${order.customer.name}`}
-                />
-              }
+      <TableCell className="px-3 text-right">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Acciones del pedido de ${order.customer.name}`}
+              />
+            }
+          >
+            <Ellipsis />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              render={<Link to="/orders/$orderId" params={{ orderId: order.id }} />}
             >
-              <Ellipsis />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+              <Pencil />
+              {order.status === "delivered" ? "Ver" : "Editar"}
+            </DropdownMenuItem>
+            {isAdmin && order.status !== "delivered" && (
               <DropdownMenuItem variant="destructive" onClick={onDelete}>
                 <Trash2 />
                 Eliminar
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </TableCell>
-      )}
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
     </TableRow>
   );
 }

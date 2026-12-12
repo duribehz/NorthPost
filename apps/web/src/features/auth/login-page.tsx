@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { homePath } from "./roles";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -24,12 +25,16 @@ export function LoginPage() {
   const [showPasswordHelp, setShowPasswordHelp] = useState(false);
   const invalidCredentials = error !== "" && error === INVALID_CREDENTIALS_MESSAGE;
 
-  // Someone already signed in goes straight into the app.
+  // Con sesión iniciada (al abrir el login o al terminar de entrar) se va directo a su sección.
+  // Es la única navegación del login: ir a "/" y que la app redirija al vendedor a "/orders"
+  // hacía que dos navegaciones se cancelaran entre sí en un ciclo.
+  const signedInRole =
+    !currentUserQuery.isValidating && currentUserQuery.data?.status === 200
+      ? currentUserQuery.data.data.data.role
+      : undefined;
   useEffect(() => {
-    if (!currentUserQuery.isValidating && currentUserQuery.data?.status === 200) {
-      void navigate({ to: "/", replace: true });
-    }
-  }, [currentUserQuery.data, currentUserQuery.isValidating, navigate]);
+    if (signedInRole) void navigate({ to: homePath(signedInRole), replace: true });
+  }, [signedInRole, navigate]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,7 +46,6 @@ export function LoginPage() {
     try {
       await login.trigger({ userName: userName.trim(), password });
       await currentUserQuery.mutate();
-      void navigate({ to: "/", replace: true });
     } catch (cause) {
       setError(
         cause instanceof ApiError && (cause.status === 401 || cause.status === 400)
