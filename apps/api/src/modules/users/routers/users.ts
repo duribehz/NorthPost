@@ -1,24 +1,17 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
-import { createSelectSchema } from "drizzle-zod";
-
 import type { Executor } from "@/infrastructure/database/client.js";
-import { users } from "@/infrastructure/database/schema/users.js";
 import { errorSchema } from "@/infrastructure/http/contracts.js";
 import { errorResponse } from "@/infrastructure/http/error-response.js";
 import type { State } from "@/infrastructure/http/state.js";
 import { hashPassword } from "@/infrastructure/password.js";
-import type { UserProfile } from "../entities/user.js";
 import { DrizzleUserRepo } from "../repositories/user-repo.js";
 import { CreateUserRequest, createUserUseCase } from "../usecases/create-user.js";
 import { deleteUserUseCase } from "../usecases/delete-user.js";
 import { getUserUseCase } from "../usecases/get-user.js";
 import { getUsersUseCase } from "../usecases/get-users.js";
+import { toUserResponse, UserResponse } from "../usecases/user-response.js";
 import { UpdateUserRequest, updateUserUseCase } from "../usecases/update-user.js";
-
-const UserResponse = createSelectSchema(users, { createdAt: z.iso.datetime() })
-  .omit({ passwordHash: true })
-  .openapi("User");
 
 const UserIdParams = z.object({
   userId: z.uuid().openapi({ param: { name: "userId", in: "path" } }),
@@ -189,10 +182,6 @@ usersRouter.openapi(
     return ctx.json({ data: toUserResponse(result.unwrap()) }, 200);
   },
 );
-
-function toUserResponse(user: UserProfile) {
-  return { ...user, createdAt: user.createdAt.toISOString() };
-}
 
 function userDeps(db: Executor) {
   return { userRepo: new DrizzleUserRepo(db), hashPassword };

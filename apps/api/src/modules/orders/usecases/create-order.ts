@@ -22,7 +22,6 @@ export const PaymentRequest = z
 export const CreateOrderRequest = z
   .object({
     branchId: z.uuid(),
-    takenBy: z.uuid().describe("User who took the order."),
     deliveryDate: z.iso.datetime({ offset: true }),
     discount: moneyCentsSchema.default(0),
     items: z.array(OrderLineRequest).min(1),
@@ -37,9 +36,11 @@ export const CreateOrderRequest = z
 
 export type CreateOrderRequest = z.infer<typeof CreateOrderRequest>;
 
+/** Takes an order as `takenBy`, the signed-in user. */
 export function createOrderUseCase(
   data: CreateOrderRequest,
+  takenBy: string,
   deps: { orderRepo: OrderRepo },
 ): Promise<Result<OrderDetail, CreateOrderError>> {
-  return deps.orderRepo.create({ ...data, deliveryDate: new Date(data.deliveryDate) });
+  return deps.orderRepo.create({ ...data, takenBy, deliveryDate: new Date(data.deliveryDate) });
 }

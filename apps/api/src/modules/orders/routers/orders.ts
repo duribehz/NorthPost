@@ -101,7 +101,7 @@ ordersRouter.openapi(
     path: "/",
     operationId: "postOrders",
     tags: ["Orders"],
-    summary: "Take an order",
+    summary: "Take an order as the signed-in user",
     description:
       "Prices each line at the item's current price. Subtotal, total and payment status are calculated.",
     request: { body: jsonBody(CreateOrderRequest) },
@@ -115,7 +115,11 @@ ordersRouter.openapi(
     },
   }),
   async (ctx) => {
-    const result = await createOrderUseCase(ctx.req.valid("json"), orderDeps(ctx.get("db")));
+    const result = await createOrderUseCase(
+      ctx.req.valid("json"),
+      ctx.get("userId"),
+      orderDeps(ctx.get("db")),
+    );
     if (result.isErr()) {
       const { body, status } = errorResponse(result.unwrapErr());
       return ctx.json(body, status);

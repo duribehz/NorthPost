@@ -119,6 +119,10 @@ const { ordersRouter } = await import("../routers/orders.js");
 function createTestApp() {
   const app = new OpenAPIHono<State>();
 
+  app.use("*", async (context, next) => {
+    context.set("userId", ids.user);
+    await next();
+  });
   app.onError(errorHandler);
   app.route("/v1/orders", ordersRouter);
   configureOpenApi(app);
@@ -136,7 +140,6 @@ function send(path: string, method: string, body: unknown) {
 
 const newOrder = {
   branchId: ids.branch,
-  takenBy: ids.user,
   deliveryDate: "2026-12-20T12:00:00-06:00",
   items: [{ itemId: ids.item, quantity: 2 }],
 };
@@ -180,13 +183,14 @@ describe("order routes", () => {
     expect(await response.json()).toMatchObject({ error: { code: "ORDER_NOT_FOUND" } });
   });
 
-  test("creates an order with no discount or payments by default", async () => {
+  test("creates an order taken by the signed-in user, with no discount or payments by default", async () => {
     const response = await send("/v1/orders", "POST", newOrder);
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ data: orderJson });
     expect(orderRepo.create).toHaveBeenLastCalledWith({
       ...newOrder,
+      takenBy: ids.user,
       deliveryDate: new Date("2026-12-20T18:00:00.000Z"),
       discount: 0,
       payments: [],
