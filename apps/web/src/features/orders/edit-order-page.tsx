@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
@@ -92,14 +92,25 @@ const statusErrors: Record<string, string> = {
 
 export function EditOrderPage() {
   const { orderId } = route.useParams();
-  const orderQuery = useGetOrdersOrderId<ApiError>(orderId);
-  const order = orderQuery.data?.status === 200 ? orderQuery.data.data.data : undefined;
+  // El formulario copia el pedido una sola vez al abrirse, así que no debe partir de
+  // la copia guardada en este dispositivo: puede ser vieja si otro lo editó. Se pide
+  // el pedido al servidor cada vez que se abre y se espera esa respuesta.
+  const orderQuery = useGetOrdersOrderId<ApiError>(orderId, {
+    swr: { revalidateOnMount: false },
+  });
+  const [fresh, setFresh] = useState(false);
+  const { mutate } = orderQuery;
+  useEffect(() => {
+    setFresh(false);
+    void mutate().finally(() => setFresh(true));
+  }, [orderId, mutate]);
+  const order = fresh && orderQuery.data?.status === 200 ? orderQuery.data.data.data : undefined;
 
   if (order) {
     return <EditOrderForm key={order.id} order={order} refresh={() => orderQuery.mutate()} />;
   }
 
-  const code = getApiErrorCode(orderQuery.error);
+  const code = fresh ? getApiErrorCode(orderQuery.error) : undefined;
   return (
     <div className="flex w-full flex-col gap-6 p-4 sm:p-8">
       {code === "ORDER_NOT_FOUND" || code === "VALIDATION_ERROR" ? (
@@ -117,7 +128,7 @@ export function EditOrderPage() {
             </Link>
           </EmptyContent>
         </Empty>
-      ) : orderQuery.error ? (
+      ) : fresh && orderQuery.error ? (
         <Empty className="border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon">
