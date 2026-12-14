@@ -15,6 +15,7 @@ import {
   ScanQrCode,
   Search,
   SearchX,
+  Store,
   Trash2,
   X,
 } from "lucide-react";
@@ -366,7 +367,7 @@ export function OrdersPage() {
                 <TableHead className="hidden h-10 px-3 font-medium text-muted-foreground md:table-cell">
                   Artículos
                 </TableHead>
-                <TableHead className="hidden h-10 w-32 px-3 font-medium text-muted-foreground 2xl:table-cell">
+                <TableHead className="hidden h-10 w-36 px-3 font-medium text-muted-foreground lg:table-cell">
                   Sucursal
                 </TableHead>
                 <TableHead className="hidden h-10 w-32 px-3 font-medium text-muted-foreground sm:table-cell">
@@ -398,7 +399,7 @@ export function OrdersPage() {
                     <TableCell className="hidden px-3 md:table-cell">
                       <Skeleton className="h-4 w-44" />
                     </TableCell>
-                    <TableCell className="hidden px-3 2xl:table-cell">
+                    <TableCell className="hidden px-3 lg:table-cell">
                       <Skeleton className="h-4 w-24" />
                     </TableCell>
                     <TableCell className="hidden px-3 sm:table-cell">
@@ -494,7 +495,7 @@ function OrderRow({
           </Link>
           <span className="hidden truncate text-xs text-muted-foreground sm:block">
             {order.customer.phone ?? "Sin teléfono"}
-            <span className="2xl:hidden"> · {order.branch.name}</span>
+            <span className="lg:hidden"> · {order.branch.name}</span>
           </span>
           {/* En móvil no cabe la columna Entrega: la fecha va bajo el nombre. */}
           <span className="truncate text-xs text-muted-foreground tabular-nums sm:hidden">
@@ -510,8 +511,11 @@ function OrderRow({
       <TableCell className="hidden px-3 md:table-cell">
         <OrderItems items={order.items} />
       </TableCell>
-      <TableCell className="hidden max-w-0 truncate px-3 2xl:table-cell">
-        {order.branch.name}
+      <TableCell className="hidden max-w-0 px-3 lg:table-cell">
+        <span className="flex items-center gap-1.5 font-medium">
+          <Store aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate">{order.branch.name}</span>
+        </span>
       </TableCell>
       <TableCell className="hidden px-3 sm:table-cell">
         <div className="flex flex-col">

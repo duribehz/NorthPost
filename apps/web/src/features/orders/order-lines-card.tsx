@@ -150,10 +150,9 @@ function QuantityLine({
   const [typed, setTyped] = useState<string>();
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-3 last:border-b-0 sm:flex-nowrap sm:px-2">
-      <span className="min-w-0 flex-1 basis-full truncate text-sm font-medium sm:basis-auto">
-        {line.name}
-      </span>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-3 last:border-b-0 sm:px-2">
+      {/* El nombre completo en su propio renglón: se lee de un vistazo qué se pidió. */}
+      <span className="min-w-0 basis-full text-sm font-medium">{line.name}</span>
       <InputGroup className="w-[148px] shrink-0">
         <InputGroupAddon align="inline-start">
           <InputGroupButton
@@ -193,7 +192,7 @@ function QuantityLine({
       <span className="hidden w-28 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:block">
         {formatMoney(line.unitPrice)}/kg
       </span>
-      <span className="ml-auto w-24 shrink-0 text-right text-sm font-medium tabular-nums sm:ml-0">
+      <span className="ml-auto w-24 shrink-0 text-right text-sm font-medium tabular-nums">
         {formatMoney(lineTotal(line.quantity, line.unitPrice))}
       </span>
       <Button
