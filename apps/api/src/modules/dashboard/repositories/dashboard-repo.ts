@@ -6,7 +6,12 @@ import { orderItems } from "@/infrastructure/database/schema/order-items.js";
 import { orders } from "@/infrastructure/database/schema/orders.js";
 import { payments } from "@/infrastructure/database/schema/payments.js";
 import { ORDER_STATUSES, type OrderStatus } from "@/modules/orders/entities/order.js";
-import type { DashboardFilters, DashboardSummary, ProductionLine } from "../entities/dashboard.js";
+import {
+  groupProduction,
+  type DashboardFilters,
+  type DashboardSummary,
+  type ProductionLine,
+} from "../entities/dashboard.js";
 import type { DashboardRepo } from "../interfaces/dashboard-repo.js";
 
 const TOP_ITEMS = 5;
@@ -112,21 +117,21 @@ export class DrizzleDashboardRepo implements DashboardRepo {
     };
   }
 
-  production(filters: DashboardFilters, timeZone: string): Promise<ProductionLine[]> {
+  async production(filters: DashboardFilters, timeZone: string): Promise<ProductionLine[]> {
     const firstDelivery = sql<Date>`min(${orders.deliveryDate})`.mapWith(orders.deliveryDate);
-    return this.conn
+    const rows = await this.conn
       .select({
         itemId: items.id,
         name: items.name,
-        quantity: asNumber(sql`sum(${orderItems.quantity})`),
-        orders: asNumber(sql`count(distinct ${orders.id})`),
+        quantity: orderItems.quantity,
+        orders: asNumber(sql`count(*)`),
         firstDelivery,
       })
       .from(orderItems)
       .innerJoin(orders, eq(orders.id, orderItems.orderId))
       .innerJoin(items, eq(items.id, orderItems.itemId))
       .where(and(...conditions(filters, timeZone)))
-      .groupBy(items.id, items.name)
-      .orderBy(sql`min(${orders.deliveryDate})`, asc(items.name));
+      .groupBy(items.id, items.name, orderItems.quantity);
+    return groupProduction(rows);
   }
 }

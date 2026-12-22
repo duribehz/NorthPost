@@ -81,6 +81,7 @@ export * from "./postOrdersOrderIdPayments201";
 export * from "./postOrdersOrderIdReceiptEmail200";
 export * from "./postUsers201";
 export * from "./productionLine";
+export * from "./productionLineSizesItem";
 export * from "./receiptEmailOutcome";
 export * from "./receiptEmailOutcomeStatus";
 export * from "./sendReceipt";

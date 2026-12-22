@@ -31,13 +31,55 @@ export type DashboardSummary = {
   topItems: TopItem[];
 };
 
+/** How many orders ask for an item in one same quantity, e.g. 5 orders of 4 kg. */
+export type ProductionSize = { quantity: number; orders: number };
+
 export type ProductionLine = {
   itemId: string;
   name: string;
   quantity: number;
   orders: number;
   firstDelivery: Date;
+  /** The orders split by the quantity each one asks for, smallest first. */
+  sizes: ProductionSize[];
 };
+
+/** One row per item and quantity ordered, as the database groups them. */
+export type ProductionSizeRow = {
+  itemId: string;
+  name: string;
+  quantity: number;
+  orders: number;
+  firstDelivery: Date;
+};
+
+/**
+ * Folds the rows per item and quantity into one line per item, earliest delivery first. An
+ * order has each item once, so an item's orders are the sum of its sizes' orders.
+ */
+export function groupProduction(rows: ProductionSizeRow[]): ProductionLine[] {
+  const lines = new Map<string, ProductionLine>();
+  for (const row of rows) {
+    const line = lines.get(row.itemId) ?? {
+      itemId: row.itemId,
+      name: row.name,
+      quantity: 0,
+      orders: 0,
+      firstDelivery: row.firstDelivery,
+      sizes: [],
+    };
+    line.quantity += row.quantity * row.orders;
+    line.orders += row.orders;
+    if (row.firstDelivery < line.firstDelivery) line.firstDelivery = row.firstDelivery;
+    line.sizes.push({ quantity: row.quantity, orders: row.orders });
+    lines.set(row.itemId, line);
+  }
+  for (const line of lines.values()) line.sizes.sort((a, b) => a.quantity - b.quantity);
+  return [...lines.values()].sort(
+    (a, b) =>
+      a.firstDelivery.getTime() - b.firstDelivery.getTime() || a.name.localeCompare(b.name, "es"),
+  );
+}
 
 export class InvalidPeriodError extends Error {
   readonly code = "INVALID_PERIOD";

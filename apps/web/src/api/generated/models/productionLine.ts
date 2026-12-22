@@ -5,6 +5,7 @@
  * NorthPost API
  * OpenAPI spec version: 1.0.0
  */
+import type { ProductionLineSizesItem } from "./productionLineSizesItem";
 
 export interface ProductionLine {
   itemId: string;
@@ -18,4 +19,6 @@ export interface ProductionLine {
   orders: number;
   /** The earliest delivery that needs it. */
   firstDelivery: string;
+  /** The orders split by the quantity each one asks for, smallest first. */
+  sizes: ProductionLineSizesItem[];
 }

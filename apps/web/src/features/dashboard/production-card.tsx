@@ -3,6 +3,7 @@ import { ChefHat, Download, Printer, RefreshCw } from "lucide-react";
 import { useGetDashboardProduction } from "@/api/generated/dashboard/dashboard";
 import type { ProductionLine } from "@/api/generated/models";
 import { ApiError } from "@/api/http-client";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -42,6 +43,7 @@ import { DeliveryRangePicker } from "@/features/orders/delivery-range-picker";
 import { fromDayString } from "@/features/orders/orders-search";
 import { downloadCsv } from "@/lib/csv";
 import { printTable } from "@/lib/print-table";
+import { formatSize, formatSizes } from "./production-sizes";
 
 const dayFormatter = new Intl.DateTimeFormat("es-MX", {
   day: "2-digit",
@@ -108,11 +110,12 @@ export function ProductionCard({
     downloadCsv(
       `produccion-${from === to ? from : `${from}-a-${to}`}${branchName ? `-${slug(branchName)}` : ""}.csv`,
       [
-        ["Platillo", "Kilos", "Pedidos", "Primera entrega"],
+        ["Platillo", "Kilos", "Pedidos", "Desglose", "Primera entrega"],
         ...lines.map((line) => [
           line.name,
           formatQuantity(line.quantity),
           line.orders,
+          formatSizes(line.sizes),
           formatDelivery(line),
         ]),
       ],
@@ -199,6 +202,9 @@ export function ProductionCard({
                   <TableHead className="h-10 w-28 px-3 font-medium text-muted-foreground">
                     Pedidos
                   </TableHead>
+                  <TableHead className="h-10 px-3 font-medium text-muted-foreground">
+                    Desglose
+                  </TableHead>
                   <TableHead className="hidden h-10 w-36 px-3 font-medium text-muted-foreground sm:table-cell">
                     Primera entrega
                   </TableHead>
@@ -223,6 +229,9 @@ export function ProductionCard({
                         </TableCell>
                         <TableCell className="px-3">
                           <Skeleton className="h-4 w-16" />
+                        </TableCell>
+                        <TableCell className="px-3">
+                          <Skeleton className="h-5 w-32" />
                         </TableCell>
                         <TableCell className="hidden px-3 sm:table-cell">
                           <Skeleton className="h-4 w-12" />
@@ -270,6 +279,15 @@ function ProductionRow({ line, delivery }: { line: ProductionLine; delivery: str
         {formatQuantity(line.quantity)} kg
       </TableCell>
       <TableCell className="px-3">{ordersLabel(line.orders)}</TableCell>
+      <TableCell className="px-3 py-2 whitespace-normal">
+        <div className="flex flex-wrap gap-1">
+          {line.sizes.map((size) => (
+            <Badge key={size.quantity} variant="secondary" className="tabular-nums">
+              {formatSize(size)}
+            </Badge>
+          ))}
+        </div>
+      </TableCell>
       <TableCell className="hidden px-3 tabular-nums sm:table-cell">{delivery}</TableCell>
     </TableRow>
   );
@@ -298,12 +316,14 @@ function printProduction(
       { header: "Platillo" },
       { header: "Cantidad", align: "right" },
       { header: "Pedidos" },
+      { header: "Desglose" },
       { header: "Primera entrega" },
     ],
     rows: lines.map((line) => [
       line.name,
       `${formatQuantity(line.quantity)} kg`,
       ordersLabel(line.orders),
+      formatSizes(line.sizes),
       formatDelivery(line),
     ]),
   });

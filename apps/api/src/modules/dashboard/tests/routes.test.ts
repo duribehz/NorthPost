@@ -30,6 +30,10 @@ const line: ProductionLine = {
   quantity: 6500,
   orders: 3,
   firstDelivery: new Date("2026-12-24T16:00:00.000Z"),
+  sizes: [
+    { quantity: 1500, orders: 1 },
+    { quantity: 2500, orders: 2 },
+  ],
 };
 
 const dashboardRepo = {

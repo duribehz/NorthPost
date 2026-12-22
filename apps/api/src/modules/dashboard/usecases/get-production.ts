@@ -22,6 +22,14 @@ export const ProductionLineResponse = z
     quantity: storedQuantitySchema,
     orders: z.number().int().describe("Orders that have this item."),
     firstDelivery: z.iso.datetime().describe("The earliest delivery that needs it."),
+    sizes: z
+      .array(
+        z.object({
+          quantity: storedQuantitySchema,
+          orders: z.number().int().describe("Orders that ask for exactly this quantity."),
+        }),
+      )
+      .describe("The orders split by the quantity each one asks for, smallest first."),
   })
   .openapi("ProductionLine");
 
